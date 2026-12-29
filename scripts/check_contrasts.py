@@ -16,7 +16,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from evalcontract.splits import make_contrast_split
+from evalcontract.splits import iter_contrast_splits, make_contrast_split
 
 CONTRASTS = ["C1", "C2", "Pn1", "Pn2", "Pn3", "Pa1", "Pa2", "Pa3", "H1", "H2"]
 
@@ -63,8 +63,8 @@ def main() -> int:
         "(`data/manifest_*.csv`), seed 0 defaults. Counts are bearings/recordings",
         "per class. No fault classifier was trained.",
         "",
-        "| Contrast | Matched train | Clean bearing-disjoint | Train | Leaky test | Clean test |",
-        "|---|---|---|---|---|---|",
+        "| Contrast | Rotations | Matched train | Clean bearing-disjoint | Train | Leaky test | Clean test |",
+        "|---|---|---|---|---|---|---|",
     ]
     built = 0
     for cid in CONTRASTS:
@@ -73,13 +73,14 @@ def main() -> int:
         try:
             split = make_contrast_split(manifest, cid, seed=0)
         except (ValueError, KeyError) as exc:  # reported, not hidden
-            lines.append(f"| {cid} | NO — {exc} |  |  |  |  |")
+            lines.append(f"| {cid} | NO — {exc} |  |  |  |  |  |")
             continue
         built += 1
+        n_rotations = sum(1 for _ in iter_contrast_splits(manifest, cid))
         by_id = manifest.set_index("recording_id")
         matched = set(split.leaky_train) == set(split.clean_train)
         lines.append(
-            f"| {cid} | {'yes' if matched else 'NO'} "
+            f"| {cid} | {n_rotations} | {'yes' if matched else 'NO'} "
             f"| {'yes' if split.clean_bearing_disjoint else 'no (CWRU healthy caveat)'} "
             f"| {counts(by_id.loc[list(split.clean_train)])} "
             f"| {counts(by_id.loc[list(split.leaky_test)])} "

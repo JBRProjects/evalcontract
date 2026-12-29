@@ -52,8 +52,9 @@ training any fault classifier:
 
 **H1 (primary).** Bearing-level leak risk R_bearing positively predicts Δ
 across the §5 contrasts, at **cluster level**: one point per contrast cluster
-(§5.1), where Δ_cluster and R_cluster are the means over the four §6 models
-(seeds already averaged within model). The pre-specified comparator is
+(§5.1), where Δ_cluster and R_cluster are **equal-weight means over all
+enumerated rotations (§5.1) and the four §6 models** (seeds averaged within
+rotation×model first, §7). The pre-specified comparator is
 recording-level leak risk R_recording: the grouping-level test is whether
 R_bearing tracks Δ in the condition-wise contrasts, where R_recording ≈ 0 by
 construction (distinct recordings, same bearing) while R_bearing > 0.
@@ -164,11 +165,28 @@ protocol, not clean ground truth (Vieira et al. §6.2–6.3; Zhang & Yang
 ### 5.1 Counting
 
 The independent unit is the **contrast cluster** (the 10 rows above). Windows,
-seeds, and models are averaged within a cluster and never counted as
-independent n. Model-level gaps are 10 clusters × 4 models = 40 values
+seeds, models, and rotations are averaged within a cluster and never counted
+as independent n. Model-level gaps are 10 clusters × 4 models = 40 values
 clustered in 10 clusters; the primary test (§2) uses the **10 cluster-level
-points** (means over models), so effective n = 10 for H1 — subject to two
-stated caveats: (i) the six PU clusters share one rig and the same healthy
+points** (equal-weight means over rotations and models), so effective
+n = 10 for H1.
+
+**Rotations (enumerated, not sampled).** Within each cluster, splits rotate
+over bearing folds (bearings sorted within label, assigned round-robin to
+F = min-per-label-count folds, so every bearing is held out exactly once)
+crossed with every held condition (condition contrasts: Pn2/Pa2 5 folds ×
+4 conditions = 20 rotations; C2 3 fault-size folds × 4 loads = 12; H2 4 × 3
+= 12), every held repetition (Pn3/Pa3: 5 × 20 = 100), or every held healthy
+load (C1: 3 × 4 = 12). Window contrasts (C1/Pn1/Pa1/H1) return **window-level
+indices**: both arms share the identical training windows, the leaky test
+windows are the remaining windows of those same recordings (stratified by
+recording, disjoint window ids — asserted in tests), and the clean test
+windows are all windows of the held-out bearings. No seed picks held-out
+bearings or conditions; the base seed only drives the within-rotation window
+split and model randomness. Δ_cluster and R_cluster are equal-weight means
+over rotations (§2, §7).
+
+Two stated caveats remain: (i) the six PU clusters share one rig and the same healthy
 bearings across damage sources, so they are not fully independent of each
 other (a sensitivity analysis collapsing PU natural+artificial by contrast
 type is reported alongside); (ii) CWRU's fault-size reference is
@@ -218,8 +236,12 @@ pretrained models remain out of scope (amendment route, §11).
   accuracy, per-class recall, confusion matrices, and — for PU only, where
   bearing-disjoint folds can leave a class thin — fold-level class counts,
   reported not dropped.
-- Seeds: 5 per (contrast × model) where randomness exists; seeds are averaged
-  within cluster, never counted as n.
+- Seeds: 5 per (contrast × rotation × model) where randomness exists. Averaging
+  order is fixed: seed-mean within rotation×model, then **equal-weight mean
+  over rotations**, then over models, giving Δ_cluster / R_cluster for H1
+  (§2, §5.1). Rotations and seeds are never counted as n. The within-rotation
+  window split for window contrasts uses seed = base seed + rotation ordinal
+  (deterministic given the base seed, recorded per run).
 - Uncertainty for Δ within a cluster: bootstrap over recordings (CWRU) /
   bearings (PU, HUST), 2000 resamples. Inference for H1: one-sided exact
   permutation test on cluster-level Spearman ρ, α = 0.05 (§2) — no bootstrap
@@ -304,6 +326,7 @@ pretrained models remain out of scope (amendment route, §11).
 | 2026-12-29 | v2 rewrite (this draft): question narrowed to predicting Δ from ε×r; one primary hypothesis; probe/adjacency demoted to secondary; old S3 relabelled condition-wise (shares bearings); PU added as second dataset; 7 contrasts enumerated and counted before any test is chosen. Pre-tagging draft change, not an amendment. | No experiments run |
 | 2026-12-29 | v2.1 fixes: CWRU 10-class (old C3/C4) removed from primary, secondary only; CWRU reference set to fault-size grouped; PU artificial contrasts added (Pa1–Pa3, codes verified vs Lessmeier et al. 2016 Table 4); HUST added as third dataset (CC BY 4.0, H1–H2); cluster-bootstrap rule replaced by one-sided exact permutation test on cluster-level Spearman ρ at α = 0.05 with comparator inequality retained; counts updated to 10 clusters / 40 model gaps, to be re-frozen after manifest/split constructibility gate. Pre-tagging draft change, not an amendment. | No experiments run |
 | 2026-12-29 | Step-3 gate (no design change except §12): manifests/splitters built, leakage tests first; all 10 contrasts constructible with matched training sets at manifest level (`docs/constructibility.md`); HUST files downloaded and publisher-SHA-256-verified (healthy = 5 specimens/15 recordings from actual files); HUST size confound added to §12. PU/CWRU file-level staging pending (size/site constraints, see DECISIONS.md). Pre-tagging draft change, not an amendment. | No classifier trained |
+| 2026-12-29 | Rotation enumeration: splits now enumerate all bearing-fold rotations (every bearing held out exactly once) crossed with every held condition/repetition/healthy load instead of seed-0/last-condition only (C1/C2: 12, Pn1/Pa1: 5, Pn2/Pa2: 20, Pn3/Pa3: 100, H1: 4, H2: 12); window contrasts return window-level indices with identical training windows on both arms and recording-stratified leaky test windows disjoint from training. Δ_cluster/R_cluster are equal-weight means over rotations (§§2, 5.1, 7). Cluster count unchanged (10). Pre-tagging draft change, not an amendment. | No classifier trained |
 |      |        |               |
 
 ## 12. Known limitations (to state in the writeup)

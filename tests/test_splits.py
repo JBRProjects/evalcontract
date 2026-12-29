@@ -12,6 +12,8 @@ import pytest
 
 from evalcontract.splits import (
     assert_no_group_overlap,
+    enumerate_contrast_splits,
+    iter_window_contrast_splits,
     make_contrast_split,
     window_random_split,
 )
@@ -248,3 +250,88 @@ def test_window_random_split_disjoint_complete_deterministic_stratified():
 def test_assert_no_group_overlap_fails_on_overlap():
     with pytest.raises(AssertionError):
         assert_no_group_overlap(["b1", "b2"], ["b2", "b3"])
+
+
+# ------------------------------------------- rotation enumeration (Step 3 fix)
+
+
+def _windows_from_manifest(manifest: pd.DataFrame, windows_per_recording=5) -> pd.DataFrame:
+    rows = []
+    for _, rec in manifest.iterrows():
+        for w in range(windows_per_recording):
+            rows.append(
+                {
+                    "window_id": f"{rec['recording_id']}_w{w}",
+                    "recording_id": rec["recording_id"],
+                    "dataset": rec["dataset"],
+                    "damage_source": rec.get("damage_source", ""),
+                    "label": rec["label"],
+                    "bearing_id": rec["bearing_id"],
+                    "condition": rec["condition"],
+                    "repetition": rec["repetition"],
+                    "fault_size": rec.get("fault_size", np.nan),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def test_enumerate_condition_contrast_rotates_all_bearings_and_conditions():
+    manifest = _pu_manifest()
+    splits = enumerate_contrast_splits(manifest, "Pn2")
+    assert len(splits) > 1
+    by_id = manifest.set_index("recording_id")
+    held_conditions = set()
+    bearings_held = set()
+    for split in splits:
+        assert set(split.leaky_train) == set(split.clean_train)
+        train = by_id.loc[list(split.clean_train)]
+        clean_test = by_id.loc[list(split.clean_test)]
+        assert_no_group_overlap(train["bearing_id"], clean_test["bearing_id"])
+        held_conditions.update(clean_test["condition"].astype(str))
+        bearings_held.update(clean_test["bearing_id"].astype(str))
+    # Every condition is held out in some rotation; every bearing too.
+    assert held_conditions == set(manifest["condition"].astype(str))
+    assert bearings_held == set(manifest["bearing_id"].astype(str))
+
+
+def test_enumerate_window_contrast_rotates_bearings():
+    manifest = _pu_manifest()
+    splits = enumerate_contrast_splits(manifest, "Pn1")
+    assert len(splits) > 1
+    by_id = manifest.set_index("recording_id")
+    held = set()
+    for split in splits:
+        assert split.window_level
+        clean_test = by_id.loc[list(split.clean_test)]
+        held.update(clean_test["bearing_id"].astype(str))
+    assert held == set(manifest["bearing_id"].astype(str))
+
+
+def test_window_contrast_shares_identical_train_and_no_leaky_test_window_in_train():
+    windows = _windows_from_manifest(_pu_manifest())
+    splits = list(iter_window_contrast_splits(windows, "Pn1", seed=0))
+    assert len(splits) > 1
+    by_id = windows.set_index("window_id")
+    held_bearings = set()
+    for split in splits:
+        # Identical training windows on both arms.
+        assert split.leaky_train == split.clean_train
+        # No leaky test window is in training (window-level disjointness).
+        assert set(split.leaky_test_windows).isdisjoint(set(split.train_windows)), (
+            "leaky test window found in training windows"
+        )
+        assert set(split.clean_test_windows).isdisjoint(set(split.train_windows))
+        # Leaky side shares recordings/bearings with train; clean side shares none.
+        train = by_id.loc[list(split.train_windows)]
+        leaky_test = by_id.loc[list(split.leaky_test_windows)]
+        clean_test = by_id.loc[list(split.clean_test_windows)]
+        assert set(leaky_test["recording_id"]) <= set(train["recording_id"])
+        assert_no_group_overlap(train["bearing_id"], clean_test["bearing_id"])
+        held_bearings.update(clean_test["bearing_id"].astype(str))
+    assert held_bearings == set(windows["bearing_id"].astype(str))
+
+
+def test_window_contrast_only_for_window_contrasts():
+    windows = _windows_from_manifest(_hust_manifest())
+    with pytest.raises(ValueError, match="window contrast"):
+        list(iter_window_contrast_splits(windows, "H2", seed=0))
