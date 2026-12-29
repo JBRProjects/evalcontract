@@ -15,6 +15,7 @@ then scaled, so changing a strength changes exactly one subspace. Pass
 criteria for the validation run are frozen in docs/synthetic_criteria.md.
 """
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -206,7 +207,7 @@ def retrieval_stats(
         bear_exposure, r_bear, chance_bear, risk_bear, _, chance_bear_label,
     ) = level_stats(train_bearing, test_bearing)
     def _normalized_excess(r, chance_label):
-        if chance_label != chance_label:  # NaN: no labels or no exposure
+        if math.isnan(chance_label):  # no labels or no exposure
             return float("nan"), float("nan")
         raw = r - chance_label
         if chance_label >= 1.0:
