@@ -343,6 +343,16 @@ pretrained models remain out of scope (amendment route, §11).
 - Retrivability is representation- and model-specific (§6); R computed for
   the stump's 2 features and for the handcrafted space are different
   quantities, pooled only at cluster level with the clustering stated.
+- **Synthetic-validation caveat (Step 4, `docs/synthetic_results.md`):** with
+  all signatures off, bearing retrievability sat +0.08–0.10 above *global*
+  chance (fault/label preference alone elevates same-bearing retrieval, since
+  a bearing implies its label), failing frozen criterion C0's near-chance
+  bound while Δ stayed near zero; and a strong recording signature raised
+  recording retrievability perfectly yet produced Δ = +0.041, failing C2's
+  endpoint. R_bearing's baseline is therefore label-confounded and retrieval
+  strength need not translate into gap magnitude for every classifier. A
+  label-conditional excess-retrievability sensitivity analysis is a candidate
+  amendment for reader review before tagging; it is not adopted here.
 - Matching pool/training-set size across protocols (§2) is only partially
   achievable on CWRU's grouped reference; residual diversity differences are
   reported per contrast rather than assumed away.

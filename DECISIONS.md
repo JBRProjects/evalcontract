@@ -33,6 +33,10 @@ One entry per design decision: date, decision, alternatives considered, reason.
 - Alternatives: all combinations of held-out bearing sets (PU-natural alone: 2,250 combos x 4 conditions — computationally infeasible as training rotations and not "rotations"); seed-0/last-condition only (rejected: arbitrary bearing/condition draw, CWRU single-split spread up to 35 pts in Zhang & Yang).
 - Reason: fold rotations are the standard exhaustive rotation scheme — every bearing/condition held exactly once, feasible counts, no seed-chosen test set. Recorded-stratified window split (vs label-stratified) so every leaky recording actually contributes training windows.
 
+## 2026-12-29: Step 4 synthetic validation — C0/C2 fail, criteria unadjusted
+- Decision: generator/diagnostics in `src/evalcontract/synthetic.py`, run by `scripts/run_synthetic.py`; criteria were committed first (`docs/synthetic_criteria.md`, c408500) and applied exactly as frozen. Verdicts (`docs/synthetic_results.md`): C0 FAIL (signatures off: Δ near zero and recording retrieval near chance, but bearing retrieval +0.102/+0.084 over global chance — fault/label preference, since bearing implies label); C1 PASS both contrasts (rho = 1.00, s=4 Δ +0.56/+0.57); C2 FAIL on magnitude only (rho = 1.00 and recording excess +0.676 at s=4, but Δ_window = +0.041 < frozen 0.10; condition recording exposure stayed 0); C3 PASS (separation ≥ +0.70 at s_bearing=2). No criteria tuned. Preregistration limitation added; label-conditional excess retrievability logged as a candidate amendment for reader review, not adopted. Synthetic training only; no real-data classifier trained.
+- Reason: the failures are informative about the diagnostics themselves — global-chance baselines are label-confounded for bearing retrieval, and retrieval-to-gap translation is classifier-dependent. Hiding either by retuning would invalidate the validation.
+
 ## Open decisions (resolve before tagging prereg-v1)
 - D1: re-check power/caveats after Step 3 constructibility gate fixes the final count (PU shared-rig caveat to reader).
 - D2: CWRU normal-class handling in grouped/condition-wise contrasts (single healthy configuration).
