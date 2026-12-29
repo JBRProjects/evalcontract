@@ -131,22 +131,45 @@ def retrieval_stats(
     space. ``r`` is NaN when no test window is exposed at that level;
     ``R = exposure * r`` is 0 then.
 
-    When labels are given, also returns label-conditional excess
-    retrievability: ``excess_level = r_level - chance_level_given_label``,
-    where the conditional chance for a test window is the share of
-    same-label training windows from the same unit. This is the primary
-    retrievability definition from synthetic-criteria v2 onward: a bearing
-    implies its label, so global chance confounds fault/label preference
-    with bearing retrieval (Step-4 C0 failure). ``R_excess`` is
-    ``exposure * excess``.
+    When labels are given, the neighbour search is restricted to
+    same-label training windows and returns label-conditional normalized
+    excess retrievability:
+    ``excess_level = (r_level - chance_level_given_label) /
+    (1 - chance_level_given_label)``, where the conditional chance for a
+    test window is the share of same-label training windows from the same
+    unit. This is the primary definition from synthetic-criteria v3: a
+    bearing implies its label, so both the search pool and the null must
+    condition on label (v1 C0 global-chance failure; v2 unnormalized excess
+    still ranged with the per-level chance). ``R_excess`` is
+    ``exposure * excess``; raw (unnormalized) differences are returned as
+    ``excess_raw_*``.
     """
-    nn = NearestNeighbors(n_neighbors=1).fit(train_X)
-    _, neighbour_idx = nn.kneighbors(test_X)
-    neighbour_idx = neighbour_idx[:, 0]
     train_recording = np.asarray(train_recording)
     train_bearing = np.asarray(train_bearing)
     test_recording = np.asarray(test_recording)
     test_bearing = np.asarray(test_bearing)
+    _train_label_pre = None if train_label is None else np.asarray(train_label)
+    _test_label_pre = None if test_label is None else np.asarray(test_label)
+
+    def _neighbour_indices():
+        # v3: search restricted to same-label training windows when labels
+        # are given; unlabelled calls keep the global search (back-compat).
+        out = np.full(len(test_X), -1, dtype=int)
+        if _train_label_pre is None:
+            _, idx = NearestNeighbors(n_neighbors=1).fit(train_X).kneighbors(test_X)
+            return idx[:, 0]
+        for label in np.unique(_test_label_pre):
+            train_sel = np.flatnonzero(_train_label_pre == label)
+            test_sel = np.flatnonzero(_test_label_pre == label)
+            if len(train_sel) == 0:
+                continue
+            _, idx = (
+                NearestNeighbors(n_neighbors=1).fit(train_X[train_sel]).kneighbors(test_X[test_sel])
+            )
+            out[test_sel] = train_sel[idx[:, 0]]
+        return out
+
+    neighbour_idx = _neighbour_indices()
 
     train_label_arr = None if train_label is None else np.asarray(train_label)
     test_label_arr = None if test_label is None else np.asarray(test_label)
@@ -159,7 +182,9 @@ def retrieval_stats(
         exposure = float(np.mean(exposed)) if len(test_unit) else 0.0
         if not exposed.any():
             return exposure, float("nan"), float("nan"), 0.0, exposed, float("nan")
-        retrieved = train_unit[neighbour_idx] == test_unit
+        retrieved = (neighbour_idx >= 0) & (
+            train_unit[np.maximum(neighbour_idx, 0)] == test_unit
+        )
         r = float(np.mean(retrieved[exposed]))
         chance = float(np.mean(same_unit_train[exposed] / len(train_unit)))
         if train_label_arr is None:
@@ -180,8 +205,16 @@ def retrieval_stats(
     (
         bear_exposure, r_bear, chance_bear, risk_bear, _, chance_bear_label,
     ) = level_stats(train_bearing, test_bearing)
-    excess_rec = r_rec - chance_rec_label
-    excess_bear = r_bear - chance_bear_label
+    def _normalized_excess(r, chance_label):
+        if chance_label != chance_label:  # NaN: no labels or no exposure
+            return float("nan"), float("nan")
+        raw = r - chance_label
+        if chance_label >= 1.0:
+            return 0.0, raw
+        return raw / (1.0 - chance_label), raw
+
+    excess_rec, excess_rec_raw = _normalized_excess(r_rec, chance_rec_label)
+    excess_bear, excess_bear_raw = _normalized_excess(r_bear, chance_bear_label)
 
     # Within-bearing chance for recording retrieval: among exposed test
     # windows, share of same-bearing train windows from the same recording.
@@ -202,6 +235,7 @@ def retrieval_stats(
         "chance_recording": chance_rec,
         "chance_recording_given_label": chance_rec_label,
         "excess_recording": excess_rec,
+        "excess_raw_recording": excess_rec_raw,
         "R_recording": risk_rec,
         "R_excess_recording": 0.0 if rec_exposure == 0 else rec_exposure * excess_rec,
         "chance_recording_within_bearing": chance_rec_within_bearing,
@@ -210,6 +244,7 @@ def retrieval_stats(
         "chance_bearing": chance_bear,
         "chance_bearing_given_label": chance_bear_label,
         "excess_bearing": excess_bear,
+        "excess_raw_bearing": excess_bear_raw,
         "R_bearing": risk_bear,
         "R_excess_bearing": 0.0 if bear_exposure == 0 else bear_exposure * excess_bear,
     }

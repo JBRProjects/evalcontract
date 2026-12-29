@@ -77,3 +77,20 @@ def test_label_conditional_excess_strong_bearing():
     )
     assert stats["excess_bearing"] > 0.3
     assert stats["R_excess_bearing"] > 0.3
+
+
+def test_retrieval_is_label_restricted_and_excess_normalized():
+    # Global NN for the test window is the inner/wrong-label window at 0.2;
+    # the label-restricted NN is the healthy same-bearing window at 0.0.
+    X_train = np.array([[0.0], [0.2], [10.0]])
+    train_label = np.array(["healthy", "inner", "healthy"])
+    train_bearing = np.array(["H1", "I1", "H2"])
+    X_test = np.array([[0.19]])
+    stats = retrieval_stats(
+        X_train, train_bearing, train_bearing,
+        X_test, np.array(["H1"]), np.array(["H1"]),
+        train_label=train_label, test_label=np.array(["healthy"]),
+    )
+    # Restricted search finds H1: r=1; chance|label = 1/2; normalized excess 1.
+    assert stats["r_bearing"] == 1.0
+    assert stats["excess_bearing"] == 1.0
