@@ -1,9 +1,11 @@
 # Literature gap check (Step 1) — DRAFT, verify before citing
 
-_Status: assistant-read, 2026-12-28. The author must still read the two primary
-papers in full before citing them in the preregistration or writeup. Works
-marked "second-hand" below were assessed only through the primary papers'
-related-work sections, abstracts, or search snippets — not read in full._
+_Status: assistant-read, 2026-12-28; author-read as required (author reports
+probably not in full), 2026-12-29. A full firsthand read of both primary papers
+is still required before tagging `prereg-v1` or citing them in the
+preregistration or writeup. Works marked "second-hand" below were assessed only
+through the primary papers' related-work sections, abstracts, or search
+snippets — not read in full._
 
 Question being checked: **has anyone already tried to *predict* evaluation
 inflation** (the leaky-split minus grouped-split performance gap) **from
@@ -60,27 +62,69 @@ must condition on headroom/saturation and on pool/training-set composition,
 and must separate the grouping hierarchy (window ⊂ recording ⊂ bearing,
 crossed with condition/load).
 
-**A narrower question survives — and this is the Step-2 rewrite:**
+**A narrower question survives — tightened 2026-12-29 for the Step-2 rewrite:**
 
-> Can pre-training diagnostics (exposure ε, nearest-neighbour retrievability r
-> in the model's feature space, recording/bearing-ID probe, adjacency
-> correlation) *prospectively predict* the realised leaky-minus-grouped gap
-> for bearing-fault models, once grouped-protocol headroom, pool/training-set
-> size, grouping level (recording vs bearing vs condition), and task
-> granularity are accounted for?
+> **Primary hypothesis (only one):** across the pre-specified contrasts in
+> §3.1, bearing-level leak risk R_bearing = ε_bearing × r_bearing — computed
+> pre-training, with ε from the split/group sizes and r from nearest-neighbour
+> retrieval in the model's feature space — positively predicts the realised
+> leaky-minus-grouped gap Δ (macro-F1, training set/pool matched or fixed).
+> The recording-level analogue R_recording is the pre-specified comparator:
+> the test of which grouping level matters is whether R_bearing tracks Δ where
+> R_recording does not (condition-wise splits being the discriminating cases).
+> The bearing/recording-ID probe and adjacency correlation are **secondary**
+> diagnostics, reported but carrying no hypothesis.
 
 This is open because: (1) no bearing paper has fitted or prospectively tested
 such a predictor — the ε·r result exists only in single-cell where the group
 owns the label, calibrated on 3 systems; (2) the bearing hierarchy
-(recording ⊂ bearing, condition crossed) breaks the single-group ε·r setup —
-Vieira's condition-wise leakage inflates hugely across *distinct recordings*
-of the same bearing, which a recording-level ε would call safe; (3) the
-few-shot audit shows the dominant mechanism can be pool size, which ε·r does
-not see. The contribution would be a *transfer test + necessary corrections*
+(recording ⊂ bearing, condition crossed) means the grouping level is itself
+an empirical question — exposure computed by *recording* misses condition-wise
+leakage across distinct recordings of one bearing, whereas exposure computed
+by *bearing* catches it; comparing the two levels is part of the primary test,
+not a correction assumed in advance; (3) the few-shot audit shows the dominant
+mechanism can be pool size, which ε·r does not see, so every contrast must
+match pool/training-set composition or the test confounds leakage with data
+budget. The contribution would be a *transfer test + necessary corrections*
 of the leakcheck-style predictor in a domain where its assumptions fail in
 identifiable ways — validated first on synthetic data with known leakage
 (Step 4), on CWRU, and on a second dataset with true bearing-disjoint splits
 (e.g. PU).
+
+### 3.1 Count the independent data points before choosing a test
+
+The unit that counts is the **contrast cluster** (dataset × task × leaky-vs-
+grouped contrast), with windows, seeds, and models averaged or clustered
+within it — they do not add independent n. Provisional enumeration, to be
+frozen in the Step-2 protocol before any correlation test is chosen
+(reference = strictest feasible grouped protocol per dataset: bearing-disjoint
+on PU; fault-size/recording-grouped with the healthy-class caveat on CWRU):
+
+| ID | Dataset | Task | Leaky side of contrast | Grouped reference |
+|---|---|---|---|---|
+| C1 | CWRU | 4-class fault type | Window-random (S1) | Recording/fault-size grouped |
+| C2 | CWRU | 4-class fault type | Condition-wise / cross-load (S3) | Fault-size grouped |
+| C3 | CWRU | 10-class type×diameter | Window-random (S1) | Recording/fault-size grouped |
+| C4 | CWRU | 10-class type×diameter | Condition-wise / cross-load (S3) | Fault-size grouped |
+| P1 | PU | 3-class (healthy/inner/outer, natural damages) | Window-random | Bearing-disjoint |
+| P2 | PU | 3-class | Condition-wise (same bearing, held-out condition) | Bearing-disjoint |
+| P3 | PU | 3-class | Repetition-wise (same bearing+condition) | Bearing-disjoint |
+
+That is **7 contrast clusters** on CWRU + PU. With the four non-trivial
+models from the draft preregistration (decision stump, logistic regression,
+Random Forest, SVM) there are 7 × 4 = 28 model-level gaps, but they are
+clustered in 7 clusters, so the effective n for the primary correlation is
+≤ 7 at cluster level — only a very large monotonic association is detectable,
+and a cluster-level Spearman test will be weak by construction. Adding
+windows, seeds, overlap levels, or models-within-cluster does not fix this.
+Options to decide *in Step 2, before tagging* (not decided here): accept an
+estimation/pilot framing with exact/permutation inference at cluster level;
+add a third dataset with true bearing-disjoint splits (e.g. UORED-VAFCLS or
+HUST, per Vieira); and/or use the synthetic-data stage to calibrate the
+predictor (many independent synthetic gaps, but they are not independent
+*real-bearing* evidence). The correlation test and any threshold must be
+chosen after this enumeration is frozen and reviewed — not retrofitted to
+whatever gaps happen to come out large.
 
 ## 4. Locked implications for Step 2 (not yet done)
 
@@ -96,6 +140,11 @@ identifiable ways — validated first on synthetic data with known leakage
 - Thresholds cannot be universal constants: observed contrasts range from
   ≈0 (saturated 4-class) to +44 pts (PU repetition-wise). Justify any
   threshold per contrast, or reword as a CI-excludes-zero rule — for the
-  outside reader / professor to check.
+  outside reader / professor to check. With only 7 provisional contrast
+  clusters (§3.1), also decide before tagging whether the primary test is
+  confirmatory at all, or explicitly a pilot estimate.
+- Repo hygiene fixed 2026-12-29: Apache-2.0 `LICENSE` (Copyright 2026
+  Jayaditya) added; scaffold `leakage-study-foundation.zip` removed from HEAD
+  (retained in git history).
 - Resume wording stays as instructed: in-progress preregistration draft +
   package scaffold + CI only.
