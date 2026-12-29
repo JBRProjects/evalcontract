@@ -1,0 +1,101 @@
+# Literature gap check (Step 1) — DRAFT, verify before citing
+
+_Status: assistant-read, 2026-12-28. The author must still read the two primary
+papers in full before citing them in the preregistration or writeup. Works
+marked "second-hand" below were assessed only through the primary papers'
+related-work sections, abstracts, or search snippets — not read in full._
+
+Question being checked: **has anyone already tried to *predict* evaluation
+inflation** (the leaky-split minus grouped-split performance gap) **from
+pre-training diagnostics**, rather than only measuring the gap after running
+both protocols? If yes, our question must be adjusted before building anything.
+
+## 1. The two primary papers
+
+| | Vieira et al., bearing-wise paper | Zhang & Yang, few-shot audit |
+|---|---|---|
+| Citation | Vieira, Bauler, Rosa & Silva, "Towards a more realistic evaluation of machine learning models for bearing fault diagnosis," arXiv:2509.22267v5 (2026-07-06); journal version DOI 10.1016/j.ymssp.2026.114640 | Zhang & Yang, "Few-shot bearing fault diagnosis is easier than it looks: A leakage audit of window-level evaluation protocols," *PLoS ONE* 21(12):e0360519 (2026-12-18), DOI 10.1371/journal.pone.0360519 |
+| Core claim | Segment-wise and condition-wise splits leak bearing identity; only bearing-wise splits (disjoint physical bearings) estimate generalization to unseen components | Window-level few-shot splits leak recording identity; on CWRU ≥5-shot honest evaluation is structurally impossible (≤ R−1 = 3 independent recordings/class) |
+| What was tested | 4 datasets (CWRU, Paderborn PU, UORED-VAFCLS, HUST). Multi-label (per-fault-type binary) formulation, macro-AUROC. Shallow (RF, SVM on handcrafted envelope features) vs deep (WDCNN etc., time/frequency/envelope inputs). Three controlled leakage experiments with the **training set/model fixed, only the test set changed**: segmentation-level, bearing-level (condition-wise), bearing-level (repetition-wise). Plus: training-bearing-diversity sweeps at fixed sample count; synthetic toy example with known Bayes accuracy (90.30%) | CWRU only, 12 kHz drive-end, 4-class (fault type) and 10-class (type × diameter) tasks, non-overlapping 1024-sample windows. 5 method families on a shared backbone (CNN fine-tune, Siamese, ProtoNet, RelationNet, fixed physics-feature nearest-centroid) + a physics-anchored ProtoNet variant. Protocols: P1 window-level (leaky), P2 recording-grouped (strict), P3 cross-load. Three-factor decomposition (pool size / support diversity / row overlap) + isolated pool-ladder control |
+| Key numbers | CWRU (no healthy class in leakage exp.): bearing-wise ≈63–64% macro-AUROC → condition-wise bearing leakage ≈99.8–100%, segmentation ≈100%. PU: no leakage 54–77% → condition-wise 86–92% (+32.6 pts time-domain), repetition-wise ≈99–100% (+44.3). UORED: +3.0–6.4 pts (bearing-level), +9.8–12.6 pts (segmentation). Toy: leaky test beats the theoretical ceiling; high-capacity logistic regression wins leaky, loses clean | Adjacent-window \|r\| = 0.160 vs 0.041 cross-recording (3.9×); recording-ID probe 78.0% vs 6.25% chance. 4-class: P1 = 100% and P2 = 94–100% (**no gap**). 10-class: episodic meta-learners lose 8.7–12.2 pts under P2 and the ranking vs CNN-FT **inverts**; CNN-FT and physics baseline *gain* 1.2–5.9 pts under P2. Decomposition: pool size carries 6.2–12.1 pts; row overlap ≤ ~1.5–1.8 pts at matched pool, mixed sign; enlarging the record-isolated pool alone recovers 66–98% of the gap |
+| Diagnostics used | None predictive. Post-hoc feature-activation analysis showing same-bearing signals cluster on high-weight features | Two diagnostics reported once, on the 4-class task only: adjacent-window correlation and a linear recording-ID probe (78%). Recommended as a checklist item (C3), **not fitted to, or correlated with, the realised gap** |
+| What it left open | CPU/shallow-model regime untested (GPU deep nets, fixed hyperparameters in leakage exps.); no pre-training diagnostic; healthy class in CWRU leakage exp. excluded; PU restricted to naturally damaged bearings; no overlap sweep; no model of *how much* inflation to expect for a new dataset/model | Few-shot only (N ≤ 3 strict); CWRU only, one recording per (class, load) so recording = load (not separable); P3 cross-load still shares the target recording between support and query; overlap deliberately 0% (no sweep); probe measured on the saturated task where the gap is ~0; decomposition is episodic-meta-learning-specific (pool effect) |
+| Implication for old S1–S4 | **S3 (leave-one-load-out) and S2 as drafted are condition-wise splits here: same physical bearing on both sides → bearing-level leakage, not clean generalization.** Fault-size splits are bearing-wise for faulty bearings on CWRU (each size = a different bearing) but leak via the single healthy bearing/configuration | **P3/cross-load is window-level on the target side by construction** ("window-level evaluation wearing a domain shift"): support and query at the target load come from the same recording. Recording-grouped 4-class CWRU is saturated under both protocols — a null-gap task |
+
+## 2. Citation chase: has anyone *predicted* inflation?
+
+| Work | Relationship | Predict inflation pre-training? |
+|---|---|---|
+| Kapoor & Narayanan (2024), leakage taxonomy across 294 papers | Cited by both primaries | **No.** Taxonomy + detection guidance only |
+| Rosenblatt et al. (2024), connectome leakage | Cited by PLOS audit | **No.** Measured post hoc (feature/subject leakage vs gold standard, 400+ pipelines); smaller samples inflate more, but no predictive formula |
+| Wheat et al. (2024), "Impact of Data Leakage in Vibration Signals…" (IEEE Access; cited as ref [48] by Vieira, ref [20] by PLOS) | Prior bearing measurement (run-to-run / day-to-day / part-to-part on KAt + CMTH) | **No** (second-hand via primaries). Measured drop when moving to part-to-part; noted same-bearing signal correlation, no fitted predictor. Vieira flags its confounding: training diversity changes with the split |
+| Hendriks et al. — fault-size splitting for CWRU | Cited by Vieira §3.4 | **No** (second-hand). Proposed split, measured domain-shift performance; healthy signals leak across loads |
+| Abburi et al. — bearing-wise split on CWRU, traditional ML | Cited by Vieira §3.4 | **No** (second-hand). Measured worse scores under bearing-wise split; healthy class still split by load |
+| Matania et al. — fault-size-guided splitting, CWRU + PU | Cited by Vieira §3.4 | **No** (second-hand). Proposed/measured split; excludes healthy class |
+| Rosa et al. (2024) part-to-part on KAt/CMTH | Cited by Vieira §1, §3.4 | **No** (second-hand). Demonstrated same-bearing correlation + accuracy drop condition→bearing-wise; confounded by training-set composition (Vieira §3.4) |
+| Knap et al. — leakage-safe reproducible benchmarking tooling (PU + CWRU) | Cited by PLOS audit | **No** (second-hand). Benchmark/tooling, not a gap predictor |
+| Zhang & Shen — concurrent raw-index audit, few-shot CWRU + HUSTbearing | Cited by PLOS audit as closest concurrent work | **No** (second-hand via PLOS). Varies noise/normalization/feature choices *within* window-level evaluation; documents episode-internal overlap |
+| Nguyen & Nguyen (2026), cross-domain leakage-free recipe (SSRN 7528629) | Found in search; cites Hendriks + Vieira | **No.** Measures protocol inflation on PU (16–22 pts; up to 74 pts shared-vs-disjoint bearing for one operating point) and builds a recovery recipe; explicitly notes bearing-disjoint is impossible on CWRU/JNU/SEU (single bearing/class) |
+| **Single-cell leakcheck paper (bioRxiv 2026.09.09.750484) + `leakcheck` tool** | Not cited by either primary (different field); found by targeted search | **YES — the general method already exists.** Pre-training diagnostics: exposure ε (fraction of test units with a same-group relative in train; closed form from group sizes) × retrievability r (fraction of exposed units whose nearest neighbour in feature space is a true relative). R = ε·r ranks realised random-vs-grouped loss gaps across 3 lineage systems × 6 architectures (incl. 32× range, 0.102 vs 0.0032 nats); tool extrapolates ΔL/L_honest ≈ C·R, honest only to ~4.4× spread, calibrated on 3 systems, **not prospectively validated, not bearings**. Crucially, there the group *owns* the label (clone/donor relatives carry a bit-identical label), which bearings only partly share |
+| Biosignal subject-identity risk index (Zenodo, 2026-09-26, search snippet only) | Lead only — **not read, do not cite** | Snippet claims subject leakage is predictable pre-training from exposure + identifiability + label-helpfulness. Verify in full before any use |
+| LeakAudit (EDA benchmarks, arXiv:2612.23670) | Found in search, different domain | Exposure-based prediction for a *memorizer* model specifically; domain-specific, not a general gap predictor |
+
+## 3. Verdict: does our question survive?
+
+**The original preregistration RQ1–RQ3 / H1–H3 do not survive as novel questions.**
+Both primaries (plus Wheat, Hendriks, Abburi, Matania, Rosa before them) already
+measured: performance collapses/inflates across split strictness (RQ1), the
+inflation is model-family dependent and can invert rankings (RQ2), random-window
+scores saturate (old H1). Re-running that measurement on CWRU 4-class with
+CPU baselines would be a replication, not a contribution.
+
+**Old H4 in its simple form is already undermined.** The PLOS audit is a
+counterexample to "high probe ⇒ large gap": recording identity is linearly
+readable at 78% on the 4-class task, yet the P1→P2 gap is ≈0 there (saturated,
+headroom ≈ 0), and on the 10-class task most of the gap is a *pool-size*
+effect, not row overlap. A probe alone does not predict the gap; Vieira's
+fixed-training-set control likewise shows the naive leaky-vs-clean contrast
+confounds leakage with reduced training diversity. Any surviving hypothesis
+must condition on headroom/saturation and on pool/training-set composition,
+and must separate the grouping hierarchy (window ⊂ recording ⊂ bearing,
+crossed with condition/load).
+
+**A narrower question survives — and this is the Step-2 rewrite:**
+
+> Can pre-training diagnostics (exposure ε, nearest-neighbour retrievability r
+> in the model's feature space, recording/bearing-ID probe, adjacency
+> correlation) *prospectively predict* the realised leaky-minus-grouped gap
+> for bearing-fault models, once grouped-protocol headroom, pool/training-set
+> size, grouping level (recording vs bearing vs condition), and task
+> granularity are accounted for?
+
+This is open because: (1) no bearing paper has fitted or prospectively tested
+such a predictor — the ε·r result exists only in single-cell where the group
+owns the label, calibrated on 3 systems; (2) the bearing hierarchy
+(recording ⊂ bearing, condition crossed) breaks the single-group ε·r setup —
+Vieira's condition-wise leakage inflates hugely across *distinct recordings*
+of the same bearing, which a recording-level ε would call safe; (3) the
+few-shot audit shows the dominant mechanism can be pool size, which ε·r does
+not see. The contribution would be a *transfer test + necessary corrections*
+of the leakcheck-style predictor in a domain where its assumptions fail in
+identifiable ways — validated first on synthetic data with known leakage
+(Step 4), on CWRU, and on a second dataset with true bearing-disjoint splits
+(e.g. PU).
+
+## 4. Locked implications for Step 2 (not yet done)
+
+- Relabel old S3: leave-one-load-out still shares the physical bearing (and, on
+  the target side, the recording) → it is a condition-wise/bearing-level
+  leakage protocol, useful as an *intermediate* level, not as clean ground truth.
+- Old S4 (leave-one-diameter-out) is bearing-wise for faulty classes on CWRU
+  but leaks through the healthy configuration; state this explicitly and
+  resolve the normal-class handling before tagging.
+- Every gap contrast must fix the training set or match pool size/diversity
+  (Vieira fixed-train control; PLOS pool ladder), otherwise "inflation"
+  conflates leakage with less training data.
+- Thresholds cannot be universal constants: observed contrasts range from
+  ≈0 (saturated 4-class) to +44 pts (PU repetition-wise). Justify any
+  threshold per contrast, or reword as a CI-excludes-zero rule — for the
+  outside reader / professor to check.
+- Resume wording stays as instructed: in-progress preregistration draft +
+  package scaffold + CI only.
