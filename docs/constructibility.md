@@ -21,8 +21,7 @@ per class. No fault classifier was trained.
 
 Caveats: C1/C2 clean sides are fault-size-disjoint for faulty classes but
 share the single CWRU healthy bearing across loads (preregistration D2).
-PU/CWRU constructibility is at manifest/inventory level: PU files
-(20.8 GB) and CWRU files were not downloaded in this gate (see DECISIONS.md
-2026-12-29 Step-3 entry); HUST files were downloaded and verified against
-publisher SHA-256. HUST healthy count from actual files: 5 specimens
-(N4-N8) x 3 loads = 15 recordings.
+Constructibility above is at manifest level; actual-file staging lives in
+`docs/staging_report.md` (CWRU+HUST staged and hash-verified; PU blocked by
+source HTTP 503 at staging time — `scripts/stage_pu.py` is ready to rerun).
+HUST healthy count from actual files: 5 specimens (N4-N8) x 3 loads = 15 recordings.

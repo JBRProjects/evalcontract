@@ -104,7 +104,12 @@ diagnostics and as the Step-4 synthetic-validation checks.
 
 ## 4. Data
 
-- **CWRU** (Case Western Reserve University), 12 kHz drive-end, as in v1:
+- **CWRU** (Case Western Reserve University), drive-end, as in v1. Fault
+  recordings are 12 kHz; the normal-baseline recordings (97–100) are
+  **48 kHz** (documented CWRU normal-baseline rate; confirmed on staged
+  files by length and shaft-harmonic spacing, DECISIONS.md 2026-12-29) and
+  are resampled ×1/4 (anti-aliased) to 12 kHz at load time — never read at
+  12 kHz:
   primary task 4-class fault type (normal, inner, ball, outer) — the only
   CWRU task in the primary contrasts. The 10-class type × diameter task
   (0.007/0.014/0.021 in, 6-o'clock outer race, following Zhang & Yang) is
@@ -240,16 +245,17 @@ pretrained models remain out of scope (amendment route, §11).
 ## 7. Windowing and metrics
 
 - Window length 2048 samples at 12 kHz on CWRU (primary; sensitivity 1024 /
-  4096). PU (64 kHz) and HUST (51.2 kHz) window lengths in samples are frozen
-  in Step 3 to a matched duration and recorded in `DECISIONS.md` before any
-  PU/HUST run — open decision D3 (§10), recommendation: matched duration,
-  no resampling. Primary overlap 50% for
+  4096). **D3 accepted 2026-12-29:** PU (64 kHz) 10,923 samples and HUST
+  (51.2 kHz) 8,738 samples — the same 0.1707 s duration, no resampling of
+  PU/HUST signals (CWRU normal files are the exception, §4); sensitivity at
+  ×0.5 and ×2 duration. Primary overlap 50% for
   window-random contrasts; the overlap sweep in §3 is secondary. No window
   crosses a recording boundary; the final partial window is dropped and the
   count recorded. No per-window normalization using test-time information;
   per-window z-scoring, if used, is within-window only and stated per run.
 - Primary metric macro-F1 (Δ is a difference of macro-F1s). Secondary:
-  accuracy, per-class recall, confusion matrices, and — for PU only, where
+  accuracy, per-class recall, confusion matrices, a faulty-only Δ sensitivity
+  for C1/C2 (D2 accepted), and — for PU only, where
   bearing-disjoint folds can leave a class thin — fold-level class counts,
   reported not dropped.
 - Seeds: 5 per (contrast × rotation × model) where randomness exists. Averaging
@@ -313,23 +319,20 @@ pretrained models remain out of scope (amendment route, §11).
 Blocking = must be resolved and text frozen before tagging. Non-blocking
 items are listed for completeness with their own gate.
 
-- **D1 (BLOCKING — final count/power).** Provisional count is 10 clusters
-  (§5.1) with the PU shared-rig caveat. *Recommendation:* freeze at 10 if
-  D7 staging confirms every manifest row; report the exact test plus the
-  PU-collapsed sensitivity (§5.1); do not add further datasets. A null
-  result is reported as bounding what 10 clusters can show.
-- **D2 (BLOCKING — CWRU normal class).** Faulty classes admit fault-size
-  grouping; the single healthy configuration does not admit a same-channel
-  bearing-disjoint split. *Recommendation:* retain normal in C1/C2 exactly
-  as coded (healthy load held out on both arms; `clean_bearing_disjoint =
-  False` for CWRU, §5), state the caveat wherever C1/C2 gaps are reported,
-  and add a faulty-only Δ sensitivity for C1/C2. Freeze this choice in the
-  tagged text; do not switch to DE/FE healthy handling post hoc.
-- **D3 (BLOCKING — PU/HUST windowing).** Window duration at 64 kHz (PU) and
-  51.2 kHz (HUST) not yet frozen. *Recommendation:* match CWRU's duration
-  (2048/12000 s ≈ 0.1707 s → PU 10,923 samples, HUST 8,738 samples), no
-  resampling, sensitivity at ×0.5 and ×2 duration. Freeze numbers here
-  before tagging.
+- **D1 (BLOCKING until D7 confirms — final count/power) — recommendation
+  ACCEPTED 2026-12-29.** Freeze at 10 clusters (§5.1) if D7 staging confirms
+  every manifest row (CWRU/HUST staged; PU pending source recovery, §10 D7);
+  report the exact test plus the PU-collapsed sensitivity (§5.1); no further
+  datasets. A null result is reported as bounding what 10 clusters can show.
+- **D2 (BLOCKING until tagged text frozen — CWRU normal class) —
+  recommendation ACCEPTED 2026-12-29.** Retain normal in C1/C2 exactly as
+  coded (healthy load held out on both arms; `clean_bearing_disjoint =
+  False` for CWRU, §5), caveat stated wherever C1/C2 gaps are reported, plus
+  a faulty-only Δ sensitivity for C1/C2 (§7). No DE/FE healthy switch post hoc.
+- **D3 (ACCEPTED 2026-12-29 — PU/HUST windowing frozen in §7).** PU 10,923
+  samples @64 kHz, HUST 8,738 @51.2 kHz (matched 0.1707 s), no resampling;
+  sensitivity ×0.5/×2 duration. Closed unless D7 staging contradicts the
+  documented sampling rates.
 - **D4 (BLOCKING — author's full read).** Full firsthand read of both
   primary papers; every citation/number in §§1–8 re-checked against them.
   (Author has read as required, probably not in full, as of 2026-12-29.)
@@ -357,12 +360,16 @@ items are listed for completeness with their own gate.
   manifests, spot-check every file loads (e.g. KA08 loadmat quirk noted in
   dataset docs; CWRU normal-file sampling rate from actual array lengths),
   then re-freeze D1's count. No real-data run before this completes.
-- **D8 (BLOCKING — definition sensitivity frozen?).** Primary retrievability
-  is now the §2 label-restricted normalized excess (adopted from synthetic
-  v3). *Recommendation:* freeze the §2 sensitivity clause (raw-R and
-  unnormalized-excess Spearman reported alongside, no decision rule) as
-  drafted, so definition sensitivity is pre-specified rather than chosen
-  after seeing real gaps.
+  *Status 2026-12-29:* CWRU staged and hash-verified (40/40, normals
+  48 kHz confirmed by length + shaft-harmonic spacing, resampled ×1/4 in
+  the processed cache); HUST staged/verified earlier; PU blocked — KAt
+  groups server returns HTTP 503 for every bearing (retried; script
+  `scripts/stage_pu.py` ready per-bearing). D1 count stays 10 provisional
+  until PU staging confirms or replaces rows (`docs/staging_report.md`).
+- **D8 (ACCEPTED 2026-12-29 — definition sensitivity frozen in §2).** Primary
+  retrievability is the §2 label-restricted normalized excess (synthetic
+  v3); raw-R and unnormalized-excess Spearman sensitivities are reported
+  alongside with no decision rule, as drafted in §2. Closed.
 
 ## 11. Deviations and amendments
 
@@ -373,6 +380,7 @@ items are listed for completeness with their own gate.
 | 2026-12-29 | Step-3 gate (no design change except §12): manifests/splitters built, leakage tests first; all 10 contrasts constructible with matched training sets at manifest level (`docs/constructibility.md`); HUST files downloaded and publisher-SHA-256-verified (healthy = 5 specimens/15 recordings from actual files); HUST size confound added to §12. PU/CWRU file-level staging pending (size/site constraints, see DECISIONS.md). Pre-tagging draft change, not an amendment. | No classifier trained |
 | 2026-12-29 | Rotation enumeration: splits now enumerate all bearing-fold rotations (every bearing held out exactly once) crossed with every held condition/repetition/healthy load instead of seed-0/last-condition only (C1/C2: 12, Pn1/Pa1: 5, Pn2/Pa2: 20, Pn3/Pa3: 100, H1: 4, H2: 12); window contrasts return window-level indices with identical training windows on both arms and recording-stratified leaky test windows disjoint from training. Δ_cluster/R_cluster are equal-weight means over rotations (§§2, 5.1, 7). Cluster count unchanged (10). Pre-tagging draft change, not an amendment. | No classifier trained |
 | 2026-12-29 | v3 draft: retrievability redefined as label-restricted normalized excess with R = exposure × excess at both levels (§2, from synthetic v3; raw-R sensitivity pre-specified); shared diagnostics module (`evalcontract.diagnostics`, synthetic re-exports it); outside-reader requirement removed as a tagging condition (§10 D5, author instruction logged in DECISIONS.md); §10 rewritten as the full blocker list with recommendations (D1–D4, D7, D8 blocking; D6 release-only). Pre-tagging draft change, not an amendment. | No real-data training |
+| 2026-12-29 | D1/D2/D3/D8 recommendations ACCEPTED (§§5–7, 10): count frozen at 10 subject to D7; CWRU normal retained as coded + faulty-only sensitivity; PU 10,923 / HUST 8,738 samples frozen; §2 sensitivity clause adopted. Staging: CWRU 40/40 staged+hash-verified (normal baseline 48 kHz established by documented rate + file lengths 243,938–485,643 and shaft-harmonic spacing; resampled ×1/4 to 12 kHz in processed cache); PU blocked by source HTTP 503 (per-bearing script ready, nothing staged). No tag. Pre-tagging draft change, not an amendment. | No retrievability/clf on real data |
 |      |        |               |
 
 ## 12. Known limitations (to state in the writeup)

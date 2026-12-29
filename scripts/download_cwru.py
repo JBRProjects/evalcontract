@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEST = ROOT / "data" / "raw" / "cwru"
 MANIFEST = ROOT / "data" / "manifest_cwru.csv"
 CHECKSUMS = ROOT / "data" / "checksums_cwru.sha256"
-DEFAULT_BASE = "https://csegroups.case.edu/bearingdatacenter/files/12kDriveEnd"
+DEFAULT_BASE = "https://engineering.case.edu/sites/default/files"
 
 
 def sha256(path: Path) -> str:
