@@ -122,12 +122,23 @@ def retrieval_stats(
     test_X: np.ndarray,
     test_recording: np.ndarray,
     test_bearing: np.ndarray,
+    train_label: np.ndarray | None = None,
+    test_label: np.ndarray | None = None,
 ) -> dict:
     """Exposure / retrievability / chance / leak-risk per grouping level.
 
     Nearest neighbour is Euclidean in the (already standardized) feature
     space. ``r`` is NaN when no test window is exposed at that level;
     ``R = exposure * r`` is 0 then.
+
+    When labels are given, also returns label-conditional excess
+    retrievability: ``excess_level = r_level - chance_level_given_label``,
+    where the conditional chance for a test window is the share of
+    same-label training windows from the same unit. This is the primary
+    retrievability definition from synthetic-criteria v2 onward: a bearing
+    implies its label, so global chance confounds fault/label preference
+    with bearing retrieval (Step-4 C0 failure). ``R_excess`` is
+    ``exposure * excess``.
     """
     nn = NearestNeighbors(n_neighbors=1).fit(train_X)
     _, neighbour_idx = nn.kneighbors(test_X)
@@ -137,6 +148,9 @@ def retrieval_stats(
     test_recording = np.asarray(test_recording)
     test_bearing = np.asarray(test_bearing)
 
+    train_label_arr = None if train_label is None else np.asarray(train_label)
+    test_label_arr = None if test_label is None else np.asarray(test_label)
+
     def level_stats(train_unit, test_unit):
         same_unit_train = np.array(
             [np.sum(train_unit == unit) for unit in test_unit], dtype=float
@@ -144,18 +158,30 @@ def retrieval_stats(
         exposed = same_unit_train > 0
         exposure = float(np.mean(exposed)) if len(test_unit) else 0.0
         if not exposed.any():
-            return exposure, float("nan"), float("nan"), 0.0, exposed
+            return exposure, float("nan"), float("nan"), 0.0, exposed, float("nan")
         retrieved = train_unit[neighbour_idx] == test_unit
         r = float(np.mean(retrieved[exposed]))
         chance = float(np.mean(same_unit_train[exposed] / len(train_unit)))
-        return exposure, r, chance, exposure * r, exposed
+        if train_label_arr is None:
+            chance_label = float("nan")
+        else:
+            cond = []
+            for unit, label in zip(test_unit[exposed], test_label_arr[exposed]):
+                same_label = train_label_arr == label
+                cond.append(
+                    np.sum(same_label & (train_unit == unit)) / np.sum(same_label)
+                )
+            chance_label = float(np.mean(cond))
+        return exposure, r, chance, exposure * r, exposed, chance_label
 
-    rec_exposure, r_rec, chance_rec, risk_rec, rec_exposed = level_stats(
-        train_recording, test_recording
-    )
-    bear_exposure, r_bear, chance_bear, risk_bear, _ = level_stats(
-        train_bearing, test_bearing
-    )
+    (
+        rec_exposure, r_rec, chance_rec, risk_rec, rec_exposed, chance_rec_label,
+    ) = level_stats(train_recording, test_recording)
+    (
+        bear_exposure, r_bear, chance_bear, risk_bear, _, chance_bear_label,
+    ) = level_stats(train_bearing, test_bearing)
+    excess_rec = r_rec - chance_rec_label
+    excess_bear = r_bear - chance_bear_label
 
     # Within-bearing chance for recording retrieval: among exposed test
     # windows, share of same-bearing train windows from the same recording.
@@ -174,10 +200,16 @@ def retrieval_stats(
         "exposure_recording": rec_exposure,
         "r_recording": r_rec,
         "chance_recording": chance_rec,
+        "chance_recording_given_label": chance_rec_label,
+        "excess_recording": excess_rec,
         "R_recording": risk_rec,
+        "R_excess_recording": rec_exposure * excess_rec,
         "chance_recording_within_bearing": chance_rec_within_bearing,
         "exposure_bearing": bear_exposure,
         "r_bearing": r_bear,
         "chance_bearing": chance_bear,
+        "chance_bearing_given_label": chance_bear_label,
+        "excess_bearing": excess_bear,
         "R_bearing": risk_bear,
+        "R_excess_bearing": bear_exposure * excess_bear,
     }

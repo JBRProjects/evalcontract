@@ -59,3 +59,21 @@ def test_retrieval_at_zero_signatures_near_chance_and_at_strong_bearing_high():
             assert excess > 0.3
         else:
             assert abs(excess) <= 0.2  # tiny fixture: loose bound, full run uses 0.05
+
+
+def test_label_conditional_excess_strong_bearing():
+    manifest = synthetic_manifest(SMALL)
+    windows, X4 = generate_windows(manifest, s_bearing=4.0, s_recording=0.0, config=SMALL)
+    train_mask = windows["condition"].to_numpy() == "C0"
+    stats = retrieval_stats(
+        X4[train_mask],
+        windows.loc[train_mask, "bearing_id"].to_numpy(),
+        windows.loc[train_mask, "bearing_id"].to_numpy(),
+        X4[~train_mask],
+        windows.loc[~train_mask, "bearing_id"].to_numpy(),
+        windows.loc[~train_mask, "bearing_id"].to_numpy(),
+        train_label=windows.loc[train_mask, "label"].to_numpy(),
+        test_label=windows.loc[~train_mask, "label"].to_numpy(),
+    )
+    assert stats["excess_bearing"] > 0.3
+    assert stats["R_excess_bearing"] > 0.3
