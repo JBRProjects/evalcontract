@@ -3,6 +3,8 @@ Step-4 run script, judged against docs/synthetic_criteria.md)."""
 
 import numpy as np
 
+from evalcontract import diagnostics as shared_diagnostics
+from evalcontract import synthetic as synthetic_module
 from evalcontract.synthetic import (
     SyntheticConfig,
     generate_windows,
@@ -15,6 +17,10 @@ SMALL = SyntheticConfig(
     bearings_per_label=2, conditions=("C0", "C1"), repetitions=(1,),
     windows_per_recording=8,
 )
+
+
+def test_retrieval_stats_is_shared_diagnostics_implementation():
+    assert synthetic_module.retrieval_stats is shared_diagnostics.retrieval_stats
 
 
 def test_generator_deterministic_and_nested():

@@ -53,13 +53,19 @@ One entry per design decision: date, decision, alternatives considered, reason.
 - Decision: ran v3 (`docs/synthetic_results_v3.md`) after committing criteria (`0d30498`): **C0 PASS** on 20-seed means (mean excess_rec -0.003, excess_bear +0.003/+0.000, mean Δ +0.002/-0.000; per-seed |Δ| range 0.002-0.013, confirming single-seed C0 was noise-dominated); **C1 PASS** both contrasts (rho 1.00, s=4 normalized excess +0.98, Δ +0.56); **C2 PASS** primary LR (rho 1.00, s=4 excess_recording +0.735, Δ +0.138; condition recording exposure 0 throughout); **C3 PASS** (separation +0.832/+0.941, within-bearing margin -0.002). Interpretation recorded with the caveat that pass/fail flips across v1-v3 definitions/seeds for C0/C2 magnitude are themselves evidence the diagnostics are definition- and classifier-sensitive; no threshold was moved after results. v1/v2 criteria/results unchanged. No real-data training.
 - Open thread for reader: whether real-data H1 should use normalized label-conditional excess retrievability (v3) — synthetic-only change so far.
 
-## Open decisions (resolve before tagging prereg-v1)
-- D1: re-check power/caveats after Step 3 constructibility gate fixes the final count (PU shared-rig caveat to reader).
-- D2: CWRU normal-class handling in grouped/condition-wise contrasts (single healthy configuration).
-- D3: PU/HUST windowing/downsampling and subset verification at manifest building.
-- D4: author's full firsthand read of both primary papers; re-verify every number/threshold.
-- D5: outside reader (ideally a professor) review; log feedback here.
-- D6: re-check PyPI/GitHub availability of `evalcontract` before first release.
+## 2026-12-29: Preregistration v3 — shared diagnostics, reader gate removed
+- Decision: (1) Real-data retrievability now defined exactly as synthetic v3: NN search restricted to same-label training windows, normalized excess (r - chance|label)/(1 - chance|label), R = exposure x excess at both recording and bearing levels (preregistration §2); raw-R/unnormalized sensitivities pre-specified (§2, §10 D8). Why: synthetic v1-v3 showed global chance and unrestricted search confound label preference with unit retrieval, and v3's definition passed frozen C0-C3 including 20-seed C0. (2) Code moved: implementation now lives in `src/evalcontract/diagnostics.py`; `synthetic.py` re-exports it (identity test added), so synthetic and real pipelines call the same function. (3) Outside-reader requirement removed as a tagging condition (preregistration §10 D5) at author instruction 2026-12-29; professor review remains recommended, not a gate — the honest reason is the author's scheduling decision, not evidence against review value. (4) §10 rewritten: every remaining blocker listed with a recommendation — BLOCKING: D1 final count/power freeze, D2 CWRU normal handling, D3 PU/HUST windowing numbers, D4 author's full read (not waived), D7 PU/CWRU file staging + checksums + loadability checks, D8 sensitivity clause freeze; NON-BLOCKING for tag: D6 name recheck (blocks first release). No tag created; no real-data training.
+- Alternatives: keep reader as gate (rejected by author instruction); keep retrievability definitions synthetic-only (rejected: two definitions would make synthetic validation non-binding for the real analysis).
+
+## Open decisions (resolve before tagging prereg-v1) — mirrors preregistration §10
+- BLOCKING D1: freeze final count at 10 after D7 staging (PU shared-rig caveat reported, sensitivity pre-specified).
+- BLOCKING D2: freeze CWRU normal handling (recommendation: as coded — load-held on both arms, not bearing-disjoint, faulty-only sensitivity added).
+- BLOCKING D3: freeze PU/HUST window lengths (recommendation: matched 0.1707 s duration — PU 10,923, HUST 8,738 samples — no resampling).
+- BLOCKING D4: author's full firsthand read of both primaries; re-verify every number/threshold (not waived).
+- BLOCKING D7: stage PU/CWRU files, verify sha256 + loadability against manifests, re-freeze D1.
+- BLOCKING D8: freeze raw-R/unnormalized sensitivity clause (drafted in §2).
+- NON-BLOCKING D6: PyPI/GitHub name recheck (blocks first release, not the tag).
+- REMOVED D5: outside-reader gate removed 2026-12-29 (author instruction); review still recommended.
 
 ## 2026-11-01: Project name
 - Decision: `evalcontract` for the GitHub repo, Python package, and PyPI name.

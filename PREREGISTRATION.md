@@ -1,10 +1,11 @@
 # Preregistration: Can pre-training diagnostics predict evaluation leakage inflation in bearing-fault diagnosis?
 
-Status: DRAFT v2.1 (Step 2 rewrite, revised 2026-12-29). Not binding. Becomes binding
+Status: DRAFT v3 (Step 2 rewrite, revised 2026-12-29). Not binding. Becomes binding
 only when committed with the tag `prereg-v1`, after (a) the author's full
 firsthand read of Vieira et al. (arXiv:2509.22267) and Zhang & Yang
-(*PLoS ONE* 2026, e0360519), (b) one outside reader (ideally a professor) has
-reviewed this draft, and (c) the open decisions in §10 are resolved. No
+(*PLoS ONE* 2026, e0360519) and (b) the open decisions in §10 that block the
+tag are resolved. (An outside-reader requirement was removed as a tagging
+condition on 2026-12-29; see §10 D5 and DECISIONS.md.) No
 experiment in §§5–8 may be run before tagging. The v1 draft (2026-11-01) asked
 whether scores drop under stricter splits; Step 1 (`docs/literature.md`)
 showed that question is already answered. This rewrite asks the surviving
@@ -39,11 +40,22 @@ training any fault classifier:
 - **Exposure** ε_level: fraction of test windows with at least one training
   window from the same unit, where level ∈ {recording, bearing}. Computable
   from split assignments and group sizes alone.
-- **Retrievability** r_level: among exposed test windows, the fraction whose
-  nearest training window (Euclidean distance in that model's standardized
-  feature space, scaling fit on training windows only) comes from the same
-  unit at that level.
-- **Leak risk** R_level = ε_level × r_level.
+- **Retrivability** (primary definition, adopted from synthetic v3): the
+  nearest-neighbour search is **restricted to training windows with the test
+  window's label** (Euclidean distance in that model's standardized feature
+  space, scaling fit on training windows only). Let r_level be the fraction
+  of exposed test windows whose restricted nearest neighbour is from the
+  same unit, and chance_level|label the mean share of same-label training
+  windows from the same unit. Retrievability is the **normalized excess**
+  `excess_level = (r_level − chance_level|label) / (1 − chance_level|label)`
+  (0 by convention if the conditional chance is 1; raw r and the
+  unnormalized difference are retained as sensitivity quantities, §2).
+  Conditioning both search and null on label is required because a bearing
+  implies its label: unrestricted retrieval rewards label preference, which
+  synthetic validation showed elevates bearing retrieval even with no
+  bearing signature present.
+- **Leak risk** R_level = ε_level × excess_level (0 at zero exposure; small
+  negative values near chance are possible and reported as-is).
 - **Gap** Δ = macro-F1(leaky protocol) − macro-F1(grouped reference), §5, with
   training-set size/pool matched or the training set fixed across the two
   sides wherever the dataset structure allows (Vieira et al.'s fixed-training
@@ -68,7 +80,10 @@ comparator condition, retained from v2). Otherwise H1 is reported as *not
 supported*, whatever the individual gaps are. No cluster-bootstrap CI is used
 for H1 (with ~10 clusters a bootstrap CI is not a calibrated test; the exact
 permutation test is). No universal Δ magnitude threshold is imposed
-(justification in §8).
+(justification in §8). *Sensitivity (reported, no decision rule):* Spearman ρ
+recomputed with raw leak risk (exposure × r_level, global chance,
+unnormalized) and with unnormalized label-conditional excess, to show whether
+H1's verdict depends on the retrievability definition.
 
 ## 3. Secondary diagnostics (no hypothesis)
 
@@ -227,7 +242,8 @@ pretrained models remain out of scope (amendment route, §11).
 - Window length 2048 samples at 12 kHz on CWRU (primary; sensitivity 1024 /
   4096). PU (64 kHz) and HUST (51.2 kHz) window lengths in samples are frozen
   in Step 3 to a matched duration and recorded in `DECISIONS.md` before any
-  PU/HUST run — flagged for the reader (§10, D3). Primary overlap 50% for
+  PU/HUST run — open decision D3 (§10), recommendation: matched duration,
+  no resampling. Primary overlap 50% for
   window-random contrasts; the overlap sweep in §3 is secondary. No window
   crosses a recording boundary; the final partial window is dropped and the
   count recorded. No per-window normalization using test-time information;
@@ -292,32 +308,61 @@ pretrained models remain out of scope (amendment route, §11).
 - Changes after tagging go in the amendment table (§11) with date, reason,
   and whether results had been seen.
 
-## 10. Open decisions — resolve before `prereg-v1`
+## 10. Open decisions — every remaining blocker to `prereg-v1`, with recommendations
 
-- **D1 (power) — resolved in structure, re-checked after Step 3.** Third
-  dataset added (HUST, §4) and PU artificial contrasts added, for 10
-  clusters (§5.1). Remaining power caveat (PU clusters share rig/healthy
-  bearings) goes to the reader; final n is locked after the manifest/split
-  constructibility gate (§9), before tagging.
-- **D2 (CWRU normal class).** Faulty classes admit fault-size grouping;
-  the single healthy configuration does not admit a same-channel
-  bearing-disjoint split. Options from the literature: DE-train/FE-test
-  healthy handling (Vieira et al.), excluding healthy from condition-wise
-  contrasts (Vieira et al. §6.3; Zhang & Yang task construction differs),
-  or retaining normal in C1 only (10-class is secondary, §4). Must be
-  frozen, with its leakage caveat stated, before tagging.
-- **D3 (PU/HUST windowing/downsampling).** Window duration at 64 kHz (PU)
-  and 51.2 kHz (HUST), any resampling, and subset verification against PU
-  fact sheets / HUST file inventory at manifest building.
-- **D4 (reading).** Author's full firsthand read of both primary papers;
-  every citation and number in §§1–8 re-checked against them. (Author has
-  read as required, probably not in full, as of 2026-12-29.)
-- **D5 (reader).** One outside reader, ideally a professor, reviews this
-  draft; feedback and responses logged in `DECISIONS.md`. This is also the
-  intended start of a research relationship — not a formality.
-- **D6 (names/licence).** Re-check PyPI/GitHub availability of `evalcontract`
-  before first release. (Apache-2.0 `LICENSE`, Copyright 2026 Jayaditya,
-  added 2026-12-29.)
+Blocking = must be resolved and text frozen before tagging. Non-blocking
+items are listed for completeness with their own gate.
+
+- **D1 (BLOCKING — final count/power).** Provisional count is 10 clusters
+  (§5.1) with the PU shared-rig caveat. *Recommendation:* freeze at 10 if
+  D7 staging confirms every manifest row; report the exact test plus the
+  PU-collapsed sensitivity (§5.1); do not add further datasets. A null
+  result is reported as bounding what 10 clusters can show.
+- **D2 (BLOCKING — CWRU normal class).** Faulty classes admit fault-size
+  grouping; the single healthy configuration does not admit a same-channel
+  bearing-disjoint split. *Recommendation:* retain normal in C1/C2 exactly
+  as coded (healthy load held out on both arms; `clean_bearing_disjoint =
+  False` for CWRU, §5), state the caveat wherever C1/C2 gaps are reported,
+  and add a faulty-only Δ sensitivity for C1/C2. Freeze this choice in the
+  tagged text; do not switch to DE/FE healthy handling post hoc.
+- **D3 (BLOCKING — PU/HUST windowing).** Window duration at 64 kHz (PU) and
+  51.2 kHz (HUST) not yet frozen. *Recommendation:* match CWRU's duration
+  (2048/12000 s ≈ 0.1707 s → PU 10,923 samples, HUST 8,738 samples), no
+  resampling, sensitivity at ×0.5 and ×2 duration. Freeze numbers here
+  before tagging.
+- **D4 (BLOCKING — author's full read).** Full firsthand read of both
+  primary papers; every citation/number in §§1–8 re-checked against them.
+  (Author has read as required, probably not in full, as of 2026-12-29.)
+  *Recommendation:* complete before tagging, however long it takes; this
+  gate is not waived by removing D5.
+- **D5 (REMOVED — outside reader).** The former requirement that an outside
+  reader (ideally a professor) review the draft before tagging was removed
+  as a tagging condition on 2026-12-29 (author instruction; logged in
+  `DECISIONS.md`). *Recommendation:* still seek professor/outside review
+  when possible — it remains the natural start of a research relationship
+  for grad-school applications — but feedback is no longer a gate to
+  `prereg-v1`. If review happens after tagging, responses go through the
+  amendment table (§11), with results-seen status stated.
+- **D6 (non-blocking for tag; blocks first release — names/licence).**
+  Re-check PyPI/GitHub availability of `evalcontract` before first release.
+  *Recommendation:* recheck on tag day; rename before release if taken.
+  (Apache-2.0 `LICENSE`, Copyright 2026 Jayaditya, added 2026-12-29.)
+- **D7 (BLOCKING — PU/CWRU file staging & checksums).** Manifests are
+  inventory-level for PU/CWRU (sha256 blank); PU datacenter restructured
+  (~20.8 GB full release vs ~14 GB free disk locally) and the legacy CWRU
+  host fails certificate verification in this environment. *Recommendation:*
+  stage only the needed bearings (PU: the 29 manifest bearings via
+  per-bearing downloads/external storage; CWRU: the 40 manifest files via
+  `--base-url` or manual placement), fill/verify sha256 against the
+  manifests, spot-check every file loads (e.g. KA08 loadmat quirk noted in
+  dataset docs; CWRU normal-file sampling rate from actual array lengths),
+  then re-freeze D1's count. No real-data run before this completes.
+- **D8 (BLOCKING — definition sensitivity frozen?).** Primary retrievability
+  is now the §2 label-restricted normalized excess (adopted from synthetic
+  v3). *Recommendation:* freeze the §2 sensitivity clause (raw-R and
+  unnormalized-excess Spearman reported alongside, no decision rule) as
+  drafted, so definition sensitivity is pre-specified rather than chosen
+  after seeing real gaps.
 
 ## 11. Deviations and amendments
 
@@ -327,6 +372,7 @@ pretrained models remain out of scope (amendment route, §11).
 | 2026-12-29 | v2.1 fixes: CWRU 10-class (old C3/C4) removed from primary, secondary only; CWRU reference set to fault-size grouped; PU artificial contrasts added (Pa1–Pa3, codes verified vs Lessmeier et al. 2016 Table 4); HUST added as third dataset (CC BY 4.0, H1–H2); cluster-bootstrap rule replaced by one-sided exact permutation test on cluster-level Spearman ρ at α = 0.05 with comparator inequality retained; counts updated to 10 clusters / 40 model gaps, to be re-frozen after manifest/split constructibility gate. Pre-tagging draft change, not an amendment. | No experiments run |
 | 2026-12-29 | Step-3 gate (no design change except §12): manifests/splitters built, leakage tests first; all 10 contrasts constructible with matched training sets at manifest level (`docs/constructibility.md`); HUST files downloaded and publisher-SHA-256-verified (healthy = 5 specimens/15 recordings from actual files); HUST size confound added to §12. PU/CWRU file-level staging pending (size/site constraints, see DECISIONS.md). Pre-tagging draft change, not an amendment. | No classifier trained |
 | 2026-12-29 | Rotation enumeration: splits now enumerate all bearing-fold rotations (every bearing held out exactly once) crossed with every held condition/repetition/healthy load instead of seed-0/last-condition only (C1/C2: 12, Pn1/Pa1: 5, Pn2/Pa2: 20, Pn3/Pa3: 100, H1: 4, H2: 12); window contrasts return window-level indices with identical training windows on both arms and recording-stratified leaky test windows disjoint from training. Δ_cluster/R_cluster are equal-weight means over rotations (§§2, 5.1, 7). Cluster count unchanged (10). Pre-tagging draft change, not an amendment. | No classifier trained |
+| 2026-12-29 | v3 draft: retrievability redefined as label-restricted normalized excess with R = exposure × excess at both levels (§2, from synthetic v3; raw-R sensitivity pre-specified); shared diagnostics module (`evalcontract.diagnostics`, synthetic re-exports it); outside-reader requirement removed as a tagging condition (§10 D5, author instruction logged in DECISIONS.md); §10 rewritten as the full blocker list with recommendations (D1–D4, D7, D8 blocking; D6 release-only). Pre-tagging draft change, not an amendment. | No real-data training |
 |      |        |               |
 
 ## 12. Known limitations (to state in the writeup)
@@ -343,16 +389,17 @@ pretrained models remain out of scope (amendment route, §11).
 - Retrivability is representation- and model-specific (§6); R computed for
   the stump's 2 features and for the handcrafted space are different
   quantities, pooled only at cluster level with the clustering stated.
-- **Synthetic-validation caveat (Step 4, `docs/synthetic_results.md`):** with
-  all signatures off, bearing retrievability sat +0.08–0.10 above *global*
-  chance (fault/label preference alone elevates same-bearing retrieval, since
-  a bearing implies its label), failing frozen criterion C0's near-chance
-  bound while Δ stayed near zero; and a strong recording signature raised
-  recording retrievability perfectly yet produced Δ = +0.041, failing C2's
-  endpoint. R_bearing's baseline is therefore label-confounded and retrieval
-  strength need not translate into gap magnitude for every classifier. A
-  label-conditional excess-retrievability sensitivity analysis is a candidate
-  amendment for reader review before tagging; it is not adopted here.
+- **Synthetic-validation caveat (Step 4, `docs/synthetic_results{,_v2,_v3}.md`):**
+  v1–v3 pass/fail flips traced to definition and seed, not tuning: global
+  chance failed C0 through label preference (a bearing implies its label);
+  label-conditional excess (v2) fixed the chance definition but not the
+  search; v3's label-restricted search + normalized excess passed C0–C3 on
+  frozen thresholds (C0 on 20-seed means), while classifier family strongly
+  modulated recording-signature gaps (v2 exploratory: RF/SVM ≫ LR ≫ stump).
+  The §2 definition therefore adopts the v3 retrievability, with raw-R and
+  unnormalized sensitivities pre-specified (§2) because retrieval-to-gap
+  translation is definition- and classifier-sensitive by evidence, not
+  assumption.
 - Matching pool/training-set size across protocols (§2) is only partially
   achievable on CWRU's grouped reference; residual diversity differences are
   reported per contrast rather than assumed away.
