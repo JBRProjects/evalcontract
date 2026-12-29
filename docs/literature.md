@@ -93,6 +93,12 @@ identifiable ways — validated first on synthetic data with known leakage
 
 ### 3.1 Count the independent data points before choosing a test
 
+> **Superseded in part (2026-12-29, preregistration v2.1):** the 7-cluster
+> enumeration below was replaced by 10 primary clusters (CWRU 10-class moved
+> to secondary; PU artificial contrasts and HUST added; exact permutation
+> test at α = 0.05). See `PREREGISTRATION.md` §5–5.1 (current) and
+> `DECISIONS.md` 2026-12-29 v2.1 entry. The counting argument is unchanged.
+
 The unit that counts is the **contrast cluster** (dataset × task × leaky-vs-
 grouped contrast), with windows, seeds, and models averaged or clustered
 within it — they do not add independent n. Provisional enumeration, to be

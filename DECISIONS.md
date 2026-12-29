@@ -17,10 +17,15 @@ One entry per design decision: date, decision, alternatives considered, reason.
 - Reason: no bearing paper has prospectively tested an ε·r-style predictor; the single-cell leakcheck result is the prior method, untested where its label-ownership assumption fails.
 - Also 2026-12-29: Apache-2.0 LICENSE added (Copyright 2026 Jayaditya); scaffold zip removed from HEAD. Author read both primaries as required, probably not in full — full read still required before tagging (preregistration §10 D4).
 
+## 2026-12-29: Step 2 fixes (v2.1) — third dataset, artificial PU, exact test
+- Decision: (1) CWRU 10-class removed from primary contrasts (secondary only); CWRU grouped reference set to fault-size grouped. (2) PU artificial-damage contrasts added (window/condition/repetition) with codes verified against Lessmeier et al. (2016) Table 4 in the original PHM paper: outer KA01, KA03, KA05, KA06, KA07, KA08, KA09; inner KI01, KI03, KI05, KI07, KI08 (12 total; PU licence CC BY-NC 4.0 per that paper). (3) HUST (Hanoi) added as third dataset: structure verified in Thuan & Hong, BMC Res Notes 2023 (5 sizes × fault types, 3 loads, 51.2 kHz; single-fault specimens only for the primary 4-class task, combined excluded, B6204 missing per paper); licence CC BY 4.0 as listed on its Mendeley record (DOI 10.17632/cbv7jyx4p9, checked 2026-12-29). (4) Primary inference replaced: one-sided exact permutation test on cluster-level Spearman rho, alpha = 0.05, comparator inequality rho_bearing > rho_recording retained; cluster-bootstrap CI dropped. (5) Counts updated: 10 contrast clusters (CWRU 2 + PU-natural 3 + PU-artificial 3 + HUST 2), 40 model-level gaps, effective n = 10 for H1 (PU clusters share rig/healthy bearings — caveat in preregistration §5.1). Final count re-frozen after manifests/splits are built and every contrast constructibility-tested, before tagging.
+- Alternatives: UORED-VAFCLS as third dataset — licence also CC BY 4.0 (Mendeley 10.17632/y2px5tg92h, verified 2026-12-29) but single constant load/speed, so no condition-wise contrast; rejected for primary (would add one cluster). Keeping 10-class primary (saturated-task null already known; costs clusters). Cluster bootstrap (uncalibrated at this n).
+- Reason: more independent contrasts (datasets × damage sources × contrast types) is the only thing that raises effective n; more models/seeds/windows do not. HUST gives a discriminating condition-wise contrast plus a window contrast from a third rig.
+
 ## Open decisions (resolve before tagging prereg-v1)
-- D1: pilot/estimation framing at n = 7 clusters vs add a third bearing-disjoint dataset.
+- D1: re-check power/caveats after Step 3 constructibility gate fixes the final count (PU shared-rig caveat to reader).
 - D2: CWRU normal-class handling in grouped/condition-wise contrasts (single healthy configuration).
-- D3: PU windowing/downsampling and natural-damage subset verification.
+- D3: PU/HUST windowing/downsampling and subset verification at manifest building.
 - D4: author's full firsthand read of both primary papers; re-verify every number/threshold.
 - D5: outside reader (ideally a professor) review; log feedback here.
 - D6: re-check PyPI/GitHub availability of `evalcontract` before first release.

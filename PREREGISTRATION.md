@@ -1,6 +1,6 @@
 # Preregistration: Can pre-training diagnostics predict evaluation leakage inflation in bearing-fault diagnosis?
 
-Status: DRAFT v2 (Step 2 rewrite, 2026-12-29). Not binding. Becomes binding
+Status: DRAFT v2.1 (Step 2 rewrite, revised 2026-12-29). Not binding. Becomes binding
 only when committed with the tag `prereg-v1`, after (a) the author's full
 firsthand read of Vieira et al. (arXiv:2509.22267) and Zhang & Yang
 (*PLoS ONE* 2026, e0360519), (b) one outside reader (ideally a professor) has
@@ -51,18 +51,23 @@ training any fault classifier:
   training diversity.
 
 **H1 (primary).** Bearing-level leak risk R_bearing positively predicts Δ
-across the §5 contrasts: Spearman ρ(R_bearing, Δ) > 0 over model-level gaps,
-with inference clustered by contrast cluster (§5.1). The pre-specified
-comparator is recording-level leak risk R_recording: the grouping-level test
-is whether R_bearing tracks Δ in the condition-wise contrasts, where
-R_recording ≈ 0 by construction (distinct recordings, same bearing) while
-R_bearing > 0.
+across the §5 contrasts, at **cluster level**: one point per contrast cluster
+(§5.1), where Δ_cluster and R_cluster are the means over the four §6 models
+(seeds already averaged within model). The pre-specified comparator is
+recording-level leak risk R_recording: the grouping-level test is whether
+R_bearing tracks Δ in the condition-wise contrasts, where R_recording ≈ 0 by
+construction (distinct recordings, same bearing) while R_bearing > 0.
 
-**Decision rule.** H1 is *supported* only if all of: (i) ρ(R_bearing, Δ) > 0;
-(ii) its cluster-bootstrap 95% CI (resampling contrast clusters, §5.1)
-excludes 0; and (iii) ρ(R_bearing, Δ) > ρ(R_recording, Δ) as point estimates.
-Otherwise H1 is reported as *not supported*, whatever the individual gaps are.
-No universal Δ magnitude threshold is imposed (justification in §8).
+**Decision rule.** H1 is *supported* only if both: (i) a **one-sided exact
+permutation test** on cluster-level Spearman ρ(R_bearing, Δ) — all cluster
+permutations enumerated, p = proportion with ρ ≥ ρ_observed — gives
+**p < 0.05** (α = 0.05, one-sided because the direction is pre-specified
+here); and (ii) ρ(R_bearing, Δ) > ρ(R_recording, Δ) as point estimates (the
+comparator condition, retained from v2). Otherwise H1 is reported as *not
+supported*, whatever the individual gaps are. No cluster-bootstrap CI is used
+for H1 (with ~10 clusters a bootstrap CI is not a calibrated test; the exact
+permutation test is). No universal Δ magnitude threshold is imposed
+(justification in §8).
 
 ## 3. Secondary diagnostics (no hypothesis)
 
@@ -84,61 +89,99 @@ diagnostics and as the Step-4 synthetic-validation checks.
 ## 4. Data
 
 - **CWRU** (Case Western Reserve University), 12 kHz drive-end, as in v1:
-  primary task 4-class fault type (normal, inner, ball, outer); secondary
-  task 10-class type × diameter at the 6-o'clock outer-race position
-  (0.007/0.014/0.021 in), following Zhang & Yang. Structure that matters:
-  one recording per (class, load); each faulty type×diameter is a distinct
-  physical bearing recorded at 4 loads; the healthy class is a single
-  bearing configuration (drive-end + fan-end pair, recorded synchronously)
-  across loads — see §10, decision D2, for the normal-class handling that
-  must be frozen before tagging.
+  primary task 4-class fault type (normal, inner, ball, outer) — the only
+  CWRU task in the primary contrasts. The 10-class type × diameter task
+  (0.007/0.014/0.021 in, 6-o'clock outer race, following Zhang & Yang) is
+  **secondary only**: computed and reported descriptively, never counted in
+  the §5 clusters or H1. **Grouped reference on CWRU is fault-size grouped**
+  (faulty classes: each type×diameter is a distinct physical bearing, so
+  holding out a fault size holds out bearings; healthy-class caveat in §10
+  D2). Structure that matters: one recording per (class, load); each faulty
+  type×diameter is a distinct physical bearing recorded at 4 loads; the
+  healthy class is a single bearing configuration (drive-end + fan-end pair,
+  recorded synchronously) across loads.
 - **Paderborn (PU)** — second dataset, chosen because it admits true
   bearing-disjoint splits (multiple physical bearings per class, 20
-  repetitions per bearing×condition), which CWRU does not. Provisional
-  scope, to be verified against PU documentation during Step 3 manifest
-  building: naturally damaged bearings plus healthy references
-  (healthy K001–K006; outer KA04, KA15, KA16, KA22, KA30; inner KI04, KI14,
-  KI16, KI17, KI18, KI21), 3-class task (healthy/inner/outer), as curated by
-  Vieira et al.; combined-fault bearings excluded. Artificially damaged
-  bearings are out of scope for the primary analysis.
-- Neither dataset is redistributed; the repo stores download scripts,
-  checksums, and a manifest (§9 of GUIDE.md, Step 3). Terms of use for both
-  are checked before download and logged in `DECISIONS.md`.
+  repetitions per bearing×condition), which CWRU does not. Two primary
+  damage-source subsets, each a 3-class task (healthy/inner/outer) with the
+  same healthy bearings K001–K006:
+  - *Natural* (accelerated lifetime): outer KA04, KA15, KA16, KA22, KA30;
+    inner KI04, KI14, KI16, KI17, KI18, KI21 (combined KB23/KB24/KB27
+    excluded), as curated by Vieira et al.
+  - *Artificial*: outer KA01, KA03, KA05, KA06, KA07, KA08, KA09; inner
+    KI01, KI03, KI05, KI07, KI08 — **verified against Lessmeier et al.
+    (2016) Table 4** (PHM Society benchmark paper), 12 bearings total.
+    PU data are CC BY-NC 4.0 per the benchmark paper — research use with
+    attribution; no redistribution beyond that licence.
+  Subset verification against the PU fact sheets is repeated at manifest
+  building (Step 3) before any run.
+- **HUST bearing (Hanoi University of Science and Technology)** — third
+  dataset, added 2026-12-29 so the primary test is not a 7-cluster pilot
+  (§5.1). Source: Thuan & Hong, *BMC Research Notes* 2023 (DOI
+  10.1186/s13104-023-06400-4) and Mendeley Data DOI
+  10.17632/cbv7jyx4p9, **licence CC BY 4.0 as listed on Mendeley** (checked
+  2026-12-29). Structure: 5 bearing sizes (6204–6208), 3 loads
+  (0/200/400 W), 51.2 kHz, one distinct specimen per fault×size cell,
+  10 s signals; ball-fault and inner+ball cells missing for 6204 (per the
+  paper's Limitations, and irrelevant to the primary task). Primary task:
+  4-class (healthy, inner, outer, ball), **single-fault specimens only**
+  (combined-fault specimens excluded), giving 19 specimens
+  (5 healthy + 5 inner + 5 outer + 4 ball) × 3 loads. Bearing identity for
+  grouping = fault×size specimen (file prefix + size digit, e.g. `I4…`);
+  condition = load. UORED-VAFCLS was considered and rejected for the
+  primary set: licence also checks out (CC BY 4.0, Mendeley
+  10.17632/y2px5tg92h), but its single constant load/speed yields no
+  condition-wise contrast, so it would add only one cluster.
+- No dataset is redistributed beyond its licence; the repo stores download
+  scripts, checksums, and manifests (Step 3). Terms for all three are logged
+  in `DECISIONS.md`.
 
 ## 5. Contrasts (the independent data points)
 
-Grouped reference per dataset: **bearing-disjoint on PU**; on CWRU the
-strictest feasible reference is fault-size/recording-grouped for faulty
-classes (healthy-class caveat, §10 D2). "Leaky side" is the common literature
-protocol being indicted. Old labels S1–S4 are retired; in particular **old S3
-(leave-one-load-out) is relabelled condition-wise**: it still shares the
-physical bearing across train/test (and, on the target side, the recording),
-so it is an intermediate leaking protocol, not clean ground truth (Vieira et
-al. §6.2–6.3; Zhang & Yang §4.4.6).
+Grouped reference per dataset: **bearing-disjoint on PU and HUST**;
+**fault-size grouped on CWRU** (healthy-class caveat, §10 D2). "Leaky side"
+is the common literature protocol being indicted. Old labels S1–S4 are
+retired; in particular **old S3 (leave-one-load-out) is relabelled
+condition-wise**: it still shares the physical bearing across train/test
+(and, on the target side, the recording), so it is an intermediate leaking
+protocol, not clean ground truth (Vieira et al. §6.2–6.3; Zhang & Yang
+§4.4.6). The CWRU 10-class window/condition contrasts (v2's C3/C4) are
+**removed from the primary set** and reported as secondary only (§4).
 
 | ID | Dataset | Task | Leaky side | Grouped reference |
 |---|---|---|---|---|
-| C1 | CWRU | 4-class | Window-random | Recording/fault-size grouped |
+| C1 | CWRU | 4-class | Window-random | Fault-size grouped |
 | C2 | CWRU | 4-class | Condition-wise (cross-load) | Fault-size grouped |
-| C3 | CWRU | 10-class | Window-random | Recording/fault-size grouped |
-| C4 | CWRU | 10-class | Condition-wise (cross-load) | Fault-size grouped |
-| P1 | PU | 3-class | Window-random | Bearing-disjoint |
-| P2 | PU | 3-class | Condition-wise | Bearing-disjoint |
-| P3 | PU | 3-class | Repetition-wise | Bearing-disjoint |
+| Pn1 | PU natural | 3-class | Window-random | Bearing-disjoint |
+| Pn2 | PU natural | 3-class | Condition-wise | Bearing-disjoint |
+| Pn3 | PU natural | 3-class | Repetition-wise | Bearing-disjoint |
+| Pa1 | PU artificial | 3-class | Window-random | Bearing-disjoint |
+| Pa2 | PU artificial | 3-class | Condition-wise | Bearing-disjoint |
+| Pa3 | PU artificial | 3-class | Repetition-wise | Bearing-disjoint |
+| H1 | HUST | 4-class single-fault | Window-random | Bearing-disjoint |
+| H2 | HUST | 4-class single-fault | Condition-wise (cross-load) | Bearing-disjoint |
 
 ### 5.1 Counting
 
-The independent unit is the **contrast cluster** (the 7 rows above). Windows,
-seeds, and models are averaged or clustered within a cluster and never counted
-as independent n. Model-level gaps are 7 clusters × 4 models = 28 values
-clustered in 7 clusters, so effective n ≤ 7. Consequence, stated before any
-results: only a very large monotonic association can yield a CI excluding 0
-at cluster level, so the primary test may be a pilot estimate rather than a
-confirmatory test. §10 D1 asks the outside reader to rule on this
-(pilot framing vs adding a third bearing-disjoint dataset such as
-UORED-VAFCLS or HUST before tagging). Synthetic data (Step 4) may calibrate
-the diagnostics but adds no independent real-bearing evidence and is not
-counted in n.
+The independent unit is the **contrast cluster** (the 10 rows above). Windows,
+seeds, and models are averaged within a cluster and never counted as
+independent n. Model-level gaps are 10 clusters × 4 models = 40 values
+clustered in 10 clusters; the primary test (§2) uses the **10 cluster-level
+points** (means over models), so effective n = 10 for H1 — subject to two
+stated caveats: (i) the six PU clusters share one rig and the same healthy
+bearings across damage sources, so they are not fully independent of each
+other (a sensitivity analysis collapsing PU natural+artificial by contrast
+type is reported alongside); (ii) CWRU's fault-size reference is
+bearing-disjoint only for faulty classes (§10 D2). At n = 10 the one-sided
+exact Spearman test at α = 0.05 detects only large monotonic associations
+(true ρ roughly ≥ 0.6 for adequate power) — a real test, not a pilot, but
+not a sensitive one, and a null result must be reported as such. Adding more
+models, seeds, windows, or overlap levels does not raise n. Synthetic data
+(Step 4) may calibrate the diagnostics but adds no independent real-bearing
+evidence and is not counted in n. **Final count is re-frozen after Step 3**
+manifest/split construction confirms every row above is constructible; any
+row that cannot be constructed is dropped before tagging, with the count
+updated here — never after seeing results.
 
 ## 6. Models and features (CPU, fixed here)
 
@@ -164,9 +207,9 @@ pretrained models remain out of scope (amendment route, §11).
 ## 7. Windowing and metrics
 
 - Window length 2048 samples at 12 kHz on CWRU (primary; sensitivity 1024 /
-  4096). PU sampling is 64 kHz; the PU window length in samples is frozen in
-  Step 3 to a matched duration and recorded in `DECISIONS.md` before any PU
-  run — flagged for the reader (§10, D3). Primary overlap 50% for
+  4096). PU (64 kHz) and HUST (51.2 kHz) window lengths in samples are frozen
+  in Step 3 to a matched duration and recorded in `DECISIONS.md` before any
+  PU/HUST run — flagged for the reader (§10, D3). Primary overlap 50% for
   window-random contrasts; the overlap sweep in §3 is secondary. No window
   crosses a recording boundary; the final partial window is dropped and the
   count recorded. No per-window normalization using test-time information;
@@ -178,8 +221,9 @@ pretrained models remain out of scope (amendment route, §11).
 - Seeds: 5 per (contrast × model) where randomness exists; seeds are averaged
   within cluster, never counted as n.
 - Uncertainty for Δ within a cluster: bootstrap over recordings (CWRU) /
-  bearings (PU), 2000 resamples. Uncertainty for H1: cluster bootstrap over
-  the 7 contrast clusters (§5.1). Windows are never resampled.
+  bearings (PU, HUST), 2000 resamples. Inference for H1: one-sided exact
+  permutation test on cluster-level Spearman ρ, α = 0.05 (§2) — no bootstrap
+  CI for H1. Windows are never resampled.
 
 ## 8. Thresholds: what is decided, and why
 
@@ -189,13 +233,16 @@ pretrained models remain out of scope (amendment route, §11).
   pool-size confound contributing 6–12 points in the few-shot audit. A single
   "Δ ≥ 0.05" rule (v1 H2) would call the saturated task a null result and the
   PU task a foregone conclusion. The primary decision rule therefore tests
-  *prediction* (ρ and its CI, §2), not gap size.
-- **CI-excludes-zero is the operative threshold**, per GUIDE.md §7.3's
-  fallback: a threshold that cannot be justified from prior numbers is
-  reworded as a CI rule. The one numeric element retained is the comparator
-  inequality ρ_bearing > ρ_recording (point estimates), which encodes the
-  grouping-level question directly: condition-wise contrasts C2/C4/P2 exist
-  to discriminate the two levels.
+  *prediction* (ρ, §2), not gap size.
+- **α = 0.05, one-sided exact permutation test, is the operative threshold**
+  for H1 (§2), replacing v2's cluster-bootstrap CI rule: at n = 10 clusters a
+  bootstrap CI for ρ is not calibrated, whereas the exact permutation
+  distribution over cluster labels is exact under exchangeability. One-sided
+  because the direction (more leak risk → larger gap) is fixed here, before
+  data. The comparator condition ρ_bearing > ρ_recording (point estimates)
+  is retained alongside the p-value: it encodes the grouping-level question
+  directly, and condition-wise contrasts C2/Pn2/Pa2/H2 exist to discriminate
+  the two levels.
 - **Headroom/saturation is reported, not thresholded**: grouped-reference
   macro-F1 per cluster is published alongside Δ and R, so a reader can see
   when Δ ≈ 0 because there was no headroom (C1 expected) rather than because
@@ -212,26 +259,34 @@ pretrained models remain out of scope (amendment route, §11).
 - Every reported number traces to a stored run: config, seed, git commit,
   library versions. Failed runs are kept and reported.
 - Diagnostics are validated on synthetic data with known leakage (Step 4)
-  before touching CWRU/PU; synthetic results are reported separately and
+  before touching CWRU/PU/HUST; synthetic results are reported separately and
   never pooled into the §5 clusters.
+- **Manifest/split gate (before freezing):** download scripts, manifests,
+  windowing, and splitters are built and constructibility-tested for every
+  §5 row (with the §5 leakage tests written first) before the protocol is
+  frozen and tagged; the §5.1 count is corrected to whatever survives, then
+  locked. No §5 experiment runs before that tag.
 - Analyses beyond §§2–3 are labelled exploratory.
 - Changes after tagging go in the amendment table (§11) with date, reason,
   and whether results had been seen.
 
 ## 10. Open decisions — resolve before `prereg-v1`
 
-- **D1 (power).** 7 contrast clusters (§5.1): proceed as an explicitly pilot/
-  estimation study, or add a third bearing-disjoint dataset (UORED-VAFCLS /
-  HUST) before tagging? Reader to advise.
+- **D1 (power) — resolved in structure, re-checked after Step 3.** Third
+  dataset added (HUST, §4) and PU artificial contrasts added, for 10
+  clusters (§5.1). Remaining power caveat (PU clusters share rig/healthy
+  bearings) goes to the reader; final n is locked after the manifest/split
+  constructibility gate (§9), before tagging.
 - **D2 (CWRU normal class).** Faulty classes admit fault-size grouping;
   the single healthy configuration does not admit a same-channel
   bearing-disjoint split. Options from the literature: DE-train/FE-test
   healthy handling (Vieira et al.), excluding healthy from condition-wise
   contrasts (Vieira et al. §6.3; Zhang & Yang task construction differs),
-  or retaining normal in C1/C3 only. Must be frozen, with its leakage
-  caveat stated, before tagging.
-- **D3 (PU windowing/downsampling).** Window duration at 64 kHz, any
-  resampling, and the natural-damage subset verification against PU docs.
+  or retaining normal in C1 only (10-class is secondary, §4). Must be
+  frozen, with its leakage caveat stated, before tagging.
+- **D3 (PU/HUST windowing/downsampling).** Window duration at 64 kHz (PU)
+  and 51.2 kHz (HUST), any resampling, and subset verification against PU
+  fact sheets / HUST file inventory at manifest building.
 - **D4 (reading).** Author's full firsthand read of both primary papers;
   every citation and number in §§1–8 re-checked against them. (Author has
   read as required, probably not in full, as of 2026-12-29.)
@@ -247,25 +302,28 @@ pretrained models remain out of scope (amendment route, §11).
 | Date | Change | Results seen? |
 |------|--------|---------------|
 | 2026-12-29 | v2 rewrite (this draft): question narrowed to predicting Δ from ε×r; one primary hypothesis; probe/adjacency demoted to secondary; old S3 relabelled condition-wise (shares bearings); PU added as second dataset; 7 contrasts enumerated and counted before any test is chosen. Pre-tagging draft change, not an amendment. | No experiments run |
+| 2026-12-29 | v2.1 fixes: CWRU 10-class (old C3/C4) removed from primary, secondary only; CWRU reference set to fault-size grouped; PU artificial contrasts added (Pa1–Pa3, codes verified vs Lessmeier et al. 2016 Table 4); HUST added as third dataset (CC BY 4.0, H1–H2); cluster-bootstrap rule replaced by one-sided exact permutation test on cluster-level Spearman ρ at α = 0.05 with comparator inequality retained; counts updated to 10 clusters / 40 model gaps, to be re-frozen after manifest/split constructibility gate. Pre-tagging draft change, not an amendment. | No experiments run |
 |      |        |               |
 
 ## 12. Known limitations (to state in the writeup)
 
 - CWRU: one recording per (class, load), so recording, load, and (for faulty
   classes) bearing are entangled; grouped-reference performance there is a
-  compound of recording- and condition-shift. PU is the dataset where the
+  compound of recording- and condition-shift. PU and HUST are where the
   bearing level is cleanly identified — which is why the grouping-level
-  comparator weights P2/P3 heavily.
-- Cluster-level n = 7 (§5.1): the primary test can only detect very large
-  monotonic associations. A null result does not show R is uninformative in
-  general; it bounds what 7 clusters can show.
+  comparator weights the condition-wise contrasts (C2/Pn2/Pa2/H2) heavily.
+- Cluster-level n = 10 (§5.1), with the six PU clusters sharing a rig and
+  healthy bearings: the exact test can only detect large monotonic
+  associations. A null result does not show R is uninformative in general;
+  it bounds what 10 clusters can show.
 - Retrivability is representation- and model-specific (§6); R computed for
   the stump's 2 features and for the handcrafted space are different
   quantities, pooled only at cluster level with the clustering stated.
 - Matching pool/training-set size across protocols (§2) is only partially
   achievable on CWRU's grouped reference; residual diversity differences are
   reported per contrast rather than assumed away.
-- Two datasets, one rig each in effect: magnitudes do not transport to other
-  testbeds without re-validation. Prediction is not causation: R tracking Δ
-  does not prove retrieval is the mechanism (cf. Zhang & Yang's pool-size
-  finding, controlled here by matching but not eliminated).
+- Three datasets, one rig each in effect (six of ten clusters from the single
+  PU rig): magnitudes do not transport to other testbeds without
+  re-validation. Prediction is not causation: R tracking Δ does not prove
+  retrieval is the mechanism (cf. Zhang & Yang's pool-size finding,
+  controlled here by matching but not eliminated).
