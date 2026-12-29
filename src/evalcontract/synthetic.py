@@ -203,7 +203,7 @@ def retrieval_stats(
         "chance_recording_given_label": chance_rec_label,
         "excess_recording": excess_rec,
         "R_recording": risk_rec,
-        "R_excess_recording": rec_exposure * excess_rec,
+        "R_excess_recording": 0.0 if rec_exposure == 0 else rec_exposure * excess_rec,
         "chance_recording_within_bearing": chance_rec_within_bearing,
         "exposure_bearing": bear_exposure,
         "r_bearing": r_bear,
@@ -211,5 +211,5 @@ def retrieval_stats(
         "chance_bearing_given_label": chance_bear_label,
         "excess_bearing": excess_bear,
         "R_bearing": risk_bear,
-        "R_excess_bearing": bear_exposure * excess_bear,
+        "R_excess_bearing": 0.0 if bear_exposure == 0 else bear_exposure * excess_bear,
     }
