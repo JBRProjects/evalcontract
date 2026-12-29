@@ -1,0 +1,250 @@
+"""Leakage tests for the contrast splitters.
+
+These tests are the Step-3 constructibility gate: every primary contrast in
+PREREGISTRATION.md section 5 must be buildable from a recording-level
+manifest, with the leakage structure it claims. Written before the splitter
+implementation. No fault classifier is trained anywhere here.
+"""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from evalcontract.splits import (
+    assert_no_group_overlap,
+    make_contrast_split,
+    window_random_split,
+)
+
+
+def _pu_manifest() -> pd.DataFrame:
+    """PU-like manifest: 3 labels, bearings per label, 4 conditions x 20 reps."""
+    bearings = {
+        "healthy": [f"K00{i}" for i in range(1, 7)],
+        "outer": ["KA04", "KA15", "KA16", "KA22", "KA30"],
+        "inner": ["KI04", "KI14", "KI16", "KI17", "KI18", "KI21"],
+    }
+    conditions = ["N15_M07_F10", "N09_M07_F10", "N15_M01_F10", "N15_M07_F04"]
+    rows = []
+    for label, codes in bearings.items():
+        for code in codes:
+            for cond in conditions:
+                for rep in range(1, 21):
+                    rows.append(
+                        {
+                            "recording_id": f"{cond}_{code}_{rep}",
+                            "dataset": "pu",
+                            "damage_source": "natural",
+                            "label": label,
+                            "bearing_id": code,
+                            "condition": cond,
+                            "repetition": rep,
+                            "fault_size": np.nan,
+                        }
+                    )
+    return pd.DataFrame(rows)
+
+
+def _hust_manifest() -> pd.DataFrame:
+    """HUST-like manifest: one specimen per label x size, ball missing size 4."""
+    specimens = {
+        "healthy": ["N4", "N5", "N6", "N7", "N8"],
+        "inner": ["I4", "I5", "I6", "I7", "I8"],
+        "outer": ["O4", "O5", "O6", "O7", "O8"],
+        "ball": ["B5", "B6", "B7", "B8"],
+    }
+    rows = []
+    for label, codes in specimens.items():
+        for code in codes:
+            for load in ("00", "02", "04"):
+                rows.append(
+                    {
+                        "recording_id": f"{code}{load}",
+                        "dataset": "hust",
+                        "damage_source": "artificial",
+                        "label": label,
+                        "bearing_id": code,
+                        "condition": load,
+                        "repetition": 1,
+                        "fault_size": code[1],
+                    }
+                )
+    return pd.DataFrame(rows)
+
+
+def _cwru_manifest() -> pd.DataFrame:
+    """CWRU-like manifest: faulty bearings = type x size, healthy = one bearing."""
+    rows = []
+    for label in ("inner", "ball", "outer"):
+        for size in ("0.007", "0.014", "0.021"):
+            bearing = f"DE_{label}_{size}"
+            for load in range(4):
+                rows.append(
+                    {
+                        "recording_id": f"{label}_{size}_{load}",
+                        "dataset": "cwru",
+                        "damage_source": "artificial",
+                        "label": label,
+                        "bearing_id": bearing,
+                        "condition": str(load),
+                        "repetition": 1,
+                        "fault_size": size,
+                    }
+                )
+    for load in range(4):
+        rows.append(
+            {
+                "recording_id": f"normal_{load}",
+                "dataset": "cwru",
+                "damage_source": "artificial",
+                "label": "healthy",
+                "bearing_id": "DE_healthy",
+                "condition": str(load),
+                "repetition": 1,
+                "fault_size": np.nan,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _by_id(manifest: pd.DataFrame, recording_ids) -> pd.DataFrame:
+    return manifest.set_index("recording_id").loc[list(recording_ids)]
+
+
+# ---------------------------------------------------------------- PU contrasts
+
+
+def test_pu_condition_contrast_matched_train_and_leakage_structure():
+    manifest = _pu_manifest()
+    split = make_contrast_split(manifest, "Pn2", seed=0)
+    train = _by_id(manifest, split.clean_train)
+    leaky_test = _by_id(manifest, split.leaky_test)
+    clean_test = _by_id(manifest, split.clean_test)
+
+    # Matched training sets: identical recordings on both sides.
+    assert set(split.leaky_train) == set(split.clean_train)
+    # Clean side: no bearing appears in both train and test.
+    assert_no_group_overlap(train["bearing_id"], clean_test["bearing_id"])
+    assert split.clean_bearing_disjoint
+    # Leaky side: same bearings as train, but only the held-out condition.
+    assert set(leaky_test["bearing_id"]) == set(train["bearing_id"])
+    assert set(leaky_test["condition"]).isdisjoint(set(train["condition"]))
+    assert len(set(leaky_test["condition"])) == 1
+    # Every class present on both sides.
+    for frame in (train, leaky_test, clean_test):
+        assert set(frame["label"]) == {"healthy", "inner", "outer"}
+
+
+def test_pu_repetition_contrast_leaks_bearing_and_condition():
+    manifest = _pu_manifest()
+    split = make_contrast_split(manifest, "Pn3", seed=0)
+    train = _by_id(manifest, split.clean_train)
+    leaky_test = _by_id(manifest, split.leaky_test)
+    clean_test = _by_id(manifest, split.clean_test)
+
+    assert set(split.leaky_train) == set(split.clean_train)
+    assert_no_group_overlap(train["bearing_id"], clean_test["bearing_id"])
+    assert set(leaky_test["repetition"]).isdisjoint(set(train["repetition"]))
+    train_combos = set(zip(train["bearing_id"], train["condition"]))
+    leaky_combos = set(zip(leaky_test["bearing_id"], leaky_test["condition"]))
+    assert leaky_combos <= train_combos
+
+
+def test_pu_window_contrast_shares_recordings_only_on_leaky_side():
+    manifest = _pu_manifest()
+    split = make_contrast_split(manifest, "Pn1", seed=0)
+    assert split.window_level
+    assert set(split.leaky_test) <= set(split.leaky_train)
+    train = _by_id(manifest, split.clean_train)
+    clean_test = _by_id(manifest, split.clean_test)
+    assert_no_group_overlap(train["bearing_id"], clean_test["bearing_id"])
+    assert set(split.leaky_train) == set(split.clean_train)
+
+
+def test_pu_artificial_subset_uses_only_artificial_bearings():
+    manifest = _pu_manifest()
+    manifest["damage_source"] = "artificial"
+    manifest.loc[manifest["bearing_id"].str.startswith("KA04"), "damage_source"] = "x"
+    split = make_contrast_split(manifest, "Pa2", seed=0)
+    train = _by_id(manifest, split.clean_train)
+    assert (train["damage_source"] == "artificial").all()
+
+
+# ------------------------------------------------------------- HUST contrasts
+
+
+def test_hust_condition_contrast_matched_and_bearing_disjoint_clean():
+    manifest = _hust_manifest()
+    split = make_contrast_split(manifest, "H2", seed=0)
+    train = _by_id(manifest, split.clean_train)
+    leaky_test = _by_id(manifest, split.leaky_test)
+    clean_test = _by_id(manifest, split.clean_test)
+    assert set(split.leaky_train) == set(split.clean_train)
+    assert_no_group_overlap(train["bearing_id"], clean_test["bearing_id"])
+    assert set(leaky_test["bearing_id"]) == set(train["bearing_id"])
+    for frame in (train, leaky_test, clean_test):
+        assert set(frame["label"]) == {"healthy", "inner", "outer", "ball"}
+
+
+def test_hust_has_no_repetition_contrast():
+    with pytest.raises(ValueError, match="unknown contrast"):
+        make_contrast_split(_hust_manifest(), "H3", seed=0)
+
+
+# ------------------------------------------------------------- CWRU contrasts
+
+
+def test_cwru_window_contrast_clean_side_is_fault_size_disjoint():
+    manifest = _cwru_manifest()
+    split = make_contrast_split(manifest, "C1", seed=0)
+    train = _by_id(manifest, split.clean_train)
+    clean_test = _by_id(manifest, split.clean_test)
+    faulty_train = train[train["label"] != "healthy"]
+    faulty_test = clean_test[clean_test["label"] != "healthy"]
+    assert_no_group_overlap(
+        faulty_train["bearing_id"], faulty_test["bearing_id"]
+    )
+    # One held-out fault size per faulty type on the clean side.
+    for label in ("inner", "ball", "outer"):
+        assert len(set(faulty_test.loc[faulty_test["label"] == label, "fault_size"])) == 1
+        assert len(set(faulty_train.loc[faulty_train["label"] == label, "fault_size"])) == 2
+    # Healthy is the known caveat: single bearing, cannot be disjoint.
+    assert not split.clean_bearing_disjoint
+
+
+def test_cwru_condition_contrast_matched_train():
+    manifest = _cwru_manifest()
+    split = make_contrast_split(manifest, "C2", seed=0)
+    assert set(split.leaky_train) == set(split.clean_train)
+    train = _by_id(manifest, split.clean_train)
+    leaky_test = _by_id(manifest, split.leaky_test)
+    assert set(leaky_test["condition"]).isdisjoint(set(train["condition"]))
+    assert len(set(leaky_test["condition"])) == 1
+
+
+def test_unknown_contrast_and_missing_condition_variation_raise():
+    with pytest.raises(ValueError, match="unknown contrast"):
+        make_contrast_split(_pu_manifest(), "X9", seed=0)
+    manifest = _pu_manifest()
+    manifest = manifest[manifest["condition"] == "N15_M07_F10"]
+    with pytest.raises(ValueError, match="condition"):
+        make_contrast_split(manifest, "Pn2", seed=0)
+
+
+# ------------------------------------------------------------ window splitter
+
+
+def test_window_random_split_disjoint_complete_deterministic_stratified():
+    labels = np.array(["a"] * 100 + ["b"] * 100)
+    train_idx, test_idx = window_random_split(labels, seed=0, test_fraction=0.3)
+    assert set(train_idx).isdisjoint(set(test_idx))
+    assert set(train_idx) | set(test_idx) == set(range(200))
+    train2, test2 = window_random_split(labels, seed=0, test_fraction=0.3)
+    assert np.array_equal(train_idx, train2)
+    assert np.array_equal(test_idx, test2)
+    assert abs(np.mean(labels[test_idx] == "a") - 0.5) < 0.1
+
+
+def test_assert_no_group_overlap_fails_on_overlap():
+    with pytest.raises(AssertionError):
+        assert_no_group_overlap(["b1", "b2"], ["b2", "b3"])

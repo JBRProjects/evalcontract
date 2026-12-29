@@ -303,6 +303,7 @@ pretrained models remain out of scope (amendment route, §11).
 |------|--------|---------------|
 | 2026-12-29 | v2 rewrite (this draft): question narrowed to predicting Δ from ε×r; one primary hypothesis; probe/adjacency demoted to secondary; old S3 relabelled condition-wise (shares bearings); PU added as second dataset; 7 contrasts enumerated and counted before any test is chosen. Pre-tagging draft change, not an amendment. | No experiments run |
 | 2026-12-29 | v2.1 fixes: CWRU 10-class (old C3/C4) removed from primary, secondary only; CWRU reference set to fault-size grouped; PU artificial contrasts added (Pa1–Pa3, codes verified vs Lessmeier et al. 2016 Table 4); HUST added as third dataset (CC BY 4.0, H1–H2); cluster-bootstrap rule replaced by one-sided exact permutation test on cluster-level Spearman ρ at α = 0.05 with comparator inequality retained; counts updated to 10 clusters / 40 model gaps, to be re-frozen after manifest/split constructibility gate. Pre-tagging draft change, not an amendment. | No experiments run |
+| 2026-12-29 | Step-3 gate (no design change except §12): manifests/splitters built, leakage tests first; all 10 contrasts constructible with matched training sets at manifest level (`docs/constructibility.md`); HUST files downloaded and publisher-SHA-256-verified (healthy = 5 specimens/15 recordings from actual files); HUST size confound added to §12. PU/CWRU file-level staging pending (size/site constraints, see DECISIONS.md). Pre-tagging draft change, not an amendment. | No classifier trained |
 |      |        |               |
 
 ## 12. Known limitations (to state in the writeup)
@@ -327,3 +328,12 @@ pretrained models remain out of scope (amendment route, §11).
   re-validation. Prediction is not causation: R tracking Δ does not prove
   retrieval is the mechanism (cf. Zhang & Yang's pool-size finding,
   controlled here by matching but not eliminated).
+- **HUST size confound:** a HUST specimen is a fault×size cell (6204–6208),
+  so bearing identity is perfectly confounded with bearing size, and size
+  determines geometry and fault frequencies — a bearing-disjoint fold holds
+  out a size×fault cell, so Δ_H may partly measure size generalization, not
+  leakage alone. Classes are also size-unbalanced (no ball specimen at
+  6204; healthy = 5 specimens, one per size, verified from the downloaded
+  files 2026-12-29), and ball's clean side rests on a single held-out
+  specimen in the seed-0 split. Size-stratified sensitivity reporting is
+  required at analysis time; no size-matched claim is made.
