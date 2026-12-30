@@ -6,8 +6,8 @@ per class. No fault classifier was trained.
 
 | Contrast | Rotations | Matched train | Clean bearing-disjoint | Train | Leaky test | Clean test |
 |---|---|---|---|---|---|---|
-| C1 | 12 | yes | no (CWRU healthy caveat) | ball: 2b/8r, healthy: 1b/3r, inner: 2b/8r, outer: 2b/8r | ball: 2b/8r, healthy: 1b/3r, inner: 2b/8r, outer: 2b/8r | ball: 1b/4r, healthy: 1b/1r, inner: 1b/4r, outer: 1b/4r |
-| C2 | 12 | yes | no (CWRU healthy caveat) | ball: 2b/6r, healthy: 1b/3r, inner: 2b/6r, outer: 2b/6r | ball: 2b/2r, healthy: 1b/1r, inner: 2b/2r, outer: 2b/2r | ball: 1b/1r, healthy: 1b/1r, inner: 1b/1r, outer: 1b/1r |
+| C1 | 3 | yes | yes | ball: 2b/8r, inner: 2b/8r, outer: 2b/8r | ball: 2b/8r, inner: 2b/8r, outer: 2b/8r | ball: 1b/4r, inner: 1b/4r, outer: 1b/4r |
+| C2 | 12 | yes | yes | ball: 2b/6r, inner: 2b/6r, outer: 2b/6r | ball: 2b/2r, inner: 2b/2r, outer: 2b/2r | ball: 1b/1r, inner: 1b/1r, outer: 1b/1r |
 | Pn1 | 5 | yes | yes | healthy: 4b/320r, inner: 4b/320r, outer: 3b/240r | healthy: 4b/320r, inner: 4b/320r, outer: 3b/240r | healthy: 2b/160r, inner: 2b/160r, outer: 2b/160r |
 | Pn2 | 20 | yes | yes | healthy: 4b/240r, inner: 4b/240r, outer: 3b/180r | healthy: 4b/80r, inner: 4b/80r, outer: 3b/60r | healthy: 2b/40r, inner: 2b/40r, outer: 2b/40r |
 | Pn3 | 100 | yes | yes | healthy: 4b/240r, inner: 4b/240r, outer: 3b/180r | healthy: 4b/80r, inner: 4b/80r, outer: 3b/60r | healthy: 2b/40r, inner: 2b/40r, outer: 2b/40r |
@@ -19,8 +19,9 @@ per class. No fault classifier was trained.
 
 **Constructible primary contrasts: 10/10.** Final cluster count is re-frozen from this gate in PREREGISTRATION.md section 5.1 before tagging.
 
-Caveats: C1/C2 clean sides are fault-size-disjoint for faulty classes but
-share the single CWRU healthy bearing across loads (preregistration D2).
+Caveats: primary C1/C2 are faulty-only 3-class (bearing-disjoint clean
+sides); the healthy-included 4-class sensitivity shares the single CWRU
+healthy bearing across loads (preregistration D2).
 Constructibility above is at manifest level; actual-file staging lives in
 `docs/staging_report.md` (CWRU+HUST staged and hash-verified; PU blocked by
 source HTTP 503 at staging time — `scripts/stage_pu.py` is ready to rerun).

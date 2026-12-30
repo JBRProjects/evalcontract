@@ -130,8 +130,14 @@ def _make(
     train_bearings: set[str] | None = None,
     test_bearings: set[str] | None = None,
     held_repetitions=None,
+    healthy_mode: str = "exclude",
 ) -> ContrastSplit:
     is_cwru = manifest["dataset"].iloc[0] == "cwru"
+    if is_cwru and healthy_mode == "exclude":
+        # Primary C1/C2 are faulty-only 3-class (Vieira et al. sec. 3.4: the
+        # Matania et al. exclusion of healthy samples) — the single healthy
+        # bearing cannot be split bearing-disjointly on one channel.
+        manifest = manifest[manifest["label"] != "healthy"]
     if train_bearings is None or test_bearings is None:
         if is_cwru:
             train_bearings, test_bearings = _partition_cwru_bearings(manifest, seed=seed)
@@ -159,7 +165,7 @@ def _make(
         clean_test_frame = sel(test_bearings)
         leaky_test_ids = _ids(train_frame)
         window_level = True
-        if is_cwru:
+        if is_cwru and healthy_mode == "include":
             healthy_train = manifest[
                 (manifest["bearing_id"] == healthy_bearing)
                 & (manifest["condition"].astype(str) != held)
@@ -176,7 +182,7 @@ def _make(
         leaky_test_frame = sel(train_bearings, cond=held)
         clean_test_frame = sel(test_bearings, cond=held)
         window_level = False
-        if is_cwru:
+        if is_cwru and healthy_mode == "include":
             healthy_train = manifest[
                 (manifest["bearing_id"] == healthy_bearing)
                 & (manifest["condition"].astype(str) != held)
@@ -241,6 +247,7 @@ def make_contrast_split(
     *,
     seed: int = 0,
     held_condition: str | None = None,
+    healthy: str = "exclude",
 ) -> ContrastSplit:
     """Build the matched leaky/clean split for one PREREGISTRATION section-5 contrast."""
     _check_manifest(manifest)
@@ -254,7 +261,9 @@ def make_contrast_split(
         subset = manifest[manifest["dataset"] == "cwru"]
         return _make(
             subset, contrast_id, kind, seed=seed,
-            held_condition=held_condition, clean_bearing_disjoint=False,
+            held_condition=held_condition,
+            clean_bearing_disjoint=(healthy == "exclude"),
+            healthy_mode=healthy,
         )
     if contrast_id.startswith("P"):
         source = "natural" if contrast_id.startswith("Pn") else "artificial"
@@ -309,7 +318,9 @@ def _bearing_folds(frame: pd.DataFrame) -> list[tuple[set[str], set[str]]]:
     return folds
 
 
-def iter_contrast_splits(manifest: pd.DataFrame, contrast_id: str, *, seed: int = 0):
+def iter_contrast_splits(
+    manifest: pd.DataFrame, contrast_id: str, *, seed: int = 0, healthy: str = "exclude"
+):
     """Yield every rotation of a contrast (recording level).
 
     Rotations are bearing folds (each bearing held out exactly once) crossed
@@ -336,24 +347,25 @@ def iter_contrast_splits(manifest: pd.DataFrame, contrast_id: str, *, seed: int 
         held_options = [None]
         rep_options = sorted(subset["repetition"].unique())
     else:  # window
-        held_options = conditions if is_cwru else [None]
+        held_options = conditions if (is_cwru and healthy == "include") else [None]
         rep_options = [None]
     for train_bearings, test_bearings in _bearing_folds(subset):
         for held in held_options:
             for rep in rep_options:
                 yield _make(
                     subset, contrast_id, kind, seed=seed, held_condition=held,
-                    clean_bearing_disjoint=not is_cwru,
+                    clean_bearing_disjoint=(not is_cwru) or healthy == "exclude",
                     train_bearings=train_bearings, test_bearings=test_bearings,
                     held_repetitions=([rep] if rep is not None else None),
+                    healthy_mode=healthy,
                 )
 
 
 def enumerate_contrast_splits(
-    manifest: pd.DataFrame, contrast_id: str, *, seed: int = 0
+    manifest: pd.DataFrame, contrast_id: str, *, seed: int = 0, healthy: str = "exclude"
 ) -> list[ContrastSplit]:
     """List form of :func:`iter_contrast_splits` (all rotations)."""
-    return list(iter_contrast_splits(manifest, contrast_id, seed=seed))
+    return list(iter_contrast_splits(manifest, contrast_id, seed=seed, healthy=healthy))
 
 
 @dataclass(frozen=True)
@@ -382,6 +394,7 @@ def iter_window_contrast_splits(
     *,
     seed: int = 0,
     test_fraction: float = 0.3,
+    healthy: str = "exclude",
 ):
     """Yield every bearing-fold rotation of a window contrast (C1/Pn1/Pa1/H1).
 
@@ -398,15 +411,17 @@ def iter_window_contrast_splits(
     if subset.empty:
         raise ValueError(f"{contrast_id}: empty windows subset")
     is_cwru = contrast_id.startswith("C")
+    if is_cwru and healthy == "exclude":
+        subset = subset[subset["label"] != "healthy"]
     conditions = sorted(subset["condition"].astype(str).unique())
-    held_options: list = conditions if is_cwru else [None]
+    held_options: list = conditions if (is_cwru and healthy == "include") else [None]
     ordinal = 0
     for train_bearings, test_bearings in _bearing_folds(subset):
         for held in held_options:
             train_pool = subset[subset["bearing_id"].isin(train_bearings)]
             clean_pool = subset[subset["bearing_id"].isin(test_bearings)]
             held_bearings = set(test_bearings)
-            if is_cwru:
+            if is_cwru and healthy == "include":
                 healthy = subset[subset["bearing_id"] == "DE_healthy"]
                 train_pool = pd.concat(
                     [train_pool, healthy[healthy["condition"].astype(str) != held]]

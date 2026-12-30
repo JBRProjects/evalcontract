@@ -201,17 +201,31 @@ def test_cwru_window_contrast_clean_side_is_fault_size_disjoint():
     split = make_contrast_split(manifest, "C1", seed=0)
     train = _by_id(manifest, split.clean_train)
     clean_test = _by_id(manifest, split.clean_test)
-    faulty_train = train[train["label"] != "healthy"]
-    faulty_test = clean_test[clean_test["label"] != "healthy"]
+    leaky_test = _by_id(manifest, split.leaky_test)
+    # Primary C1 is faulty-only 3-class: no healthy recordings anywhere.
+    for frame in (train, clean_test, leaky_test):
+        assert set(frame["label"]) == {"inner", "ball", "outer"}
+    assert split.clean_bearing_disjoint
     assert_no_group_overlap(
-        faulty_train["bearing_id"], faulty_test["bearing_id"]
+        train["bearing_id"], clean_test["bearing_id"]
     )
     # One held-out fault size per faulty type on the clean side.
     for label in ("inner", "ball", "outer"):
-        assert len(set(faulty_test.loc[faulty_test["label"] == label, "fault_size"])) == 1
-        assert len(set(faulty_train.loc[faulty_train["label"] == label, "fault_size"])) == 2
-    # Healthy is the known caveat: single bearing, cannot be disjoint.
+        assert len(set(clean_test.loc[clean_test["label"] == label, "fault_size"])) == 1
+        assert len(set(train.loc[train["label"] == label, "fault_size"])) == 2
+
+
+def test_cwru_healthy_version_is_sensitivity_only():
+    manifest = _cwru_manifest()
+    split = make_contrast_split(manifest, "C1", seed=0, healthy="include")
+    train = _by_id(manifest, split.clean_train)
+    clean_test = _by_id(manifest, split.clean_test)
+    assert "healthy" in set(train["label"]) | set(clean_test["label"])
+    # Single healthy bearing cannot be disjoint: flagged, not hidden.
     assert not split.clean_bearing_disjoint
+    faulty_train = train[train["label"] != "healthy"]
+    faulty_test = clean_test[clean_test["label"] != "healthy"]
+    assert_no_group_overlap(faulty_train["bearing_id"], faulty_test["bearing_id"])
 
 
 def test_cwru_condition_contrast_matched_train():
@@ -329,6 +343,19 @@ def test_window_contrast_shares_identical_train_and_no_leaky_test_window_in_trai
         assert_no_group_overlap(train["bearing_id"], clean_test["bearing_id"])
         held_bearings.update(clean_test["bearing_id"].astype(str))
     assert held_bearings == set(windows["bearing_id"].astype(str))
+
+
+def test_cwru_window_primary_is_faulty_only_with_fault_rotation_count():
+    windows = _windows_from_manifest(_cwru_manifest())
+    splits = list(iter_window_contrast_splits(windows, "C1", seed=0))
+    # Fault-size folds only (3 sizes); no healthy-load rotation in primary.
+    assert len(splits) == 3
+    by_id = windows.set_index("window_id")
+    for split in splits:
+        assert set(split.leaky_train) == set(split.train_windows)
+        assert set(split.leaky_test_windows).isdisjoint(set(split.train_windows))
+        labels = set(by_id.loc[list(split.train_windows), "label"])
+        assert labels == {"inner", "ball", "outer"}
 
 
 def test_window_contrast_only_for_window_contrasts():

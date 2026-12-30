@@ -110,14 +110,19 @@ diagnostics and as the Step-4 synthetic-validation checks.
   files by length and shaft-harmonic spacing, DECISIONS.md 2026-12-29) and
   are resampled ×1/4 (anti-aliased) to 12 kHz at load time — never read at
   12 kHz:
-  primary task 4-class fault type (normal, inner, ball, outer) — the only
-  CWRU task in the primary contrasts. The 10-class type × diameter task
+  **primary C1/C2 task is faulty-only 3-class** (inner, ball, outer) —
+  normal recordings are excluded from the primary contrasts, following
+  Vieira et al. §3.4 (Matania et al.'s exclusion of healthy samples
+  eliminates CWRU healthy-class leakage; Vieira et al. likewise exclude
+  healthy bearings from their CWRU leakage experiment, §6.3). The
+  healthy-included 4-class version is a **sensitivity analysis only**
+  (§7, §10 D2). The 10-class type × diameter task
   (0.007/0.014/0.021 in, 6-o'clock outer race, following Zhang & Yang) is
   **secondary only**: computed and reported descriptively, never counted in
   the §5 clusters or H1. **Grouped reference on CWRU is fault-size grouped**
-  (faulty classes: each type×diameter is a distinct physical bearing, so
-  holding out a fault size holds out bearings; healthy-class caveat in §10
-  D2). Structure that matters: one recording per (class, load); each faulty
+  (each faulty type×diameter is a distinct physical bearing, so holding out
+  a fault size holds out bearings — on the faulty-only primary task the
+  reference *is* bearing-disjoint). Structure that matters: one recording per (class, load); each faulty
   type×diameter is a distinct physical bearing recorded at 4 loads; the
   healthy class is a single bearing configuration (drive-end + fan-end pair,
   recorded synchronously) across loads.
@@ -171,8 +176,8 @@ protocol, not clean ground truth (Vieira et al. §6.2–6.3; Zhang & Yang
 
 | ID | Dataset | Task | Leaky side | Grouped reference |
 |---|---|---|---|---|
-| C1 | CWRU | 4-class | Window-random | Fault-size grouped |
-| C2 | CWRU | 4-class | Condition-wise (cross-load) | Fault-size grouped |
+| C1 | CWRU | 3-class faulty-only | Window-random | Fault-size grouped (= bearing-disjoint) |
+| C2 | CWRU | 3-class faulty-only | Condition-wise (cross-load) | Fault-size grouped (= bearing-disjoint) |
 | Pn1 | PU natural | 3-class | Window-random | Bearing-disjoint |
 | Pn2 | PU natural | 3-class | Condition-wise | Bearing-disjoint |
 | Pn3 | PU natural | 3-class | Repetition-wise | Bearing-disjoint |
@@ -197,7 +202,8 @@ F = min-per-label-count folds, so every bearing is held out exactly once)
 crossed with every held condition (condition contrasts: Pn2/Pa2 5 folds ×
 4 conditions = 20 rotations; C2 3 fault-size folds × 4 loads = 12; H2 4 × 3
 = 12), every held repetition (Pn3/Pa3: 5 × 20 = 100), or every held healthy
-load (C1: 3 × 4 = 12). Window contrasts (C1/Pn1/Pa1/H1) return **window-level
+load (healthy-included C1 sensitivity only: 3 × 4 = 12; primary faulty-only
+C1 rotates fault-size folds only: 3). Window contrasts (C1/Pn1/Pa1/H1) return **window-level
 indices**: both arms share the identical training windows, the leaky test
 windows are the remaining windows of those same recordings (stratified by
 recording, disjoint window ids — asserted in tests), and the clean test
@@ -209,8 +215,9 @@ over rotations (§2, §7).
 Two stated caveats remain: (i) the six PU clusters share one rig and the same healthy
 bearings across damage sources, so they are not fully independent of each
 other (a sensitivity analysis collapsing PU natural+artificial by contrast
-type is reported alongside); (ii) CWRU's fault-size reference is
-bearing-disjoint only for faulty classes (§10 D2). At n = 10 the one-sided
+type is reported alongside); (ii) the healthy-included C1/C2 sensitivity
+version shares the single healthy bearing across arms (§10 D2) — the primary
+faulty-only contrasts do not. At n = 10 the one-sided
 exact Spearman test at α = 0.05 detects only large monotonic associations
 (true ρ roughly ≥ 0.6 for adequate power) — a real test, not a pilot, but
 not a sensitive one, and a null result must be reported as such. Adding more
@@ -254,8 +261,8 @@ pretrained models remain out of scope (amendment route, §11).
   count recorded. No per-window normalization using test-time information;
   per-window z-scoring, if used, is within-window only and stated per run.
 - Primary metric macro-F1 (Δ is a difference of macro-F1s). Secondary:
-  accuracy, per-class recall, confusion matrices, a faulty-only Δ sensitivity
-  for C1/C2 (D2 accepted), and — for PU only, where
+  accuracy, per-class recall, confusion matrices, a healthy-included
+  4-class Δ sensitivity for C1/C2 (D2; primary is faulty-only 3-class), and — for PU only, where
   bearing-disjoint folds can leave a class thin — fold-level class counts,
   reported not dropped.
 - Seeds: 5 per (contrast × rotation × model) where randomness exists. Averaging
@@ -324,11 +331,14 @@ items are listed for completeness with their own gate.
   every manifest row (CWRU/HUST staged; PU pending source recovery, §10 D7);
   report the exact test plus the PU-collapsed sensitivity (§5.1); no further
   datasets. A null result is reported as bounding what 10 clusters can show.
-- **D2 (BLOCKING until tagged text frozen — CWRU normal class) —
-  recommendation ACCEPTED 2026-12-29.** Retain normal in C1/C2 exactly as
-  coded (healthy load held out on both arms; `clean_bearing_disjoint =
-  False` for CWRU, §5), caveat stated wherever C1/C2 gaps are reported, plus
-  a faulty-only Δ sensitivity for C1/C2 (§7). No DE/FE healthy switch post hoc.
+- **D2 (ACCEPTED as amended 2026-12-29 — CWRU normal class).** Primary
+  C1/C2 are **faulty-only 3-class** (normal excluded), following Vieira et
+  al. §3.4 (Matania et al.'s healthy exclusion on CWRU) and Vieira et al.'s
+  own CWRU leakage experiment excluding healthy bearings (§6.3) — changed
+  before any real-data results (no real retrievability/classifier run; CWRU
+  files only staged/loaded). The healthy-included 4-class version (healthy
+  load held out on both arms, `clean_bearing_disjoint = False`) is retained
+  as a sensitivity analysis only (§7). No DE/FE healthy switch post hoc.
 - **D3 (ACCEPTED 2026-12-29 — PU/HUST windowing frozen in §7).** PU 10,923
   samples @64 kHz, HUST 8,738 @51.2 kHz (matched 0.1707 s), no resampling;
   sensitivity ×0.5/×2 duration. Closed unless D7 staging contradicts the
@@ -378,6 +388,7 @@ items are listed for completeness with their own gate.
 | 2026-12-29 | v2 rewrite (this draft): question narrowed to predicting Δ from ε×r; one primary hypothesis; probe/adjacency demoted to secondary; old S3 relabelled condition-wise (shares bearings); PU added as second dataset; 7 contrasts enumerated and counted before any test is chosen. Pre-tagging draft change, not an amendment. | No experiments run |
 | 2026-12-29 | v2.1 fixes: CWRU 10-class (old C3/C4) removed from primary, secondary only; CWRU reference set to fault-size grouped; PU artificial contrasts added (Pa1–Pa3, codes verified vs Lessmeier et al. 2016 Table 4); HUST added as third dataset (CC BY 4.0, H1–H2); cluster-bootstrap rule replaced by one-sided exact permutation test on cluster-level Spearman ρ at α = 0.05 with comparator inequality retained; counts updated to 10 clusters / 40 model gaps, to be re-frozen after manifest/split constructibility gate. Pre-tagging draft change, not an amendment. | No experiments run |
 | 2026-12-29 | Step-3 gate (no design change except §12): manifests/splitters built, leakage tests first; all 10 contrasts constructible with matched training sets at manifest level (`docs/constructibility.md`); HUST files downloaded and publisher-SHA-256-verified (healthy = 5 specimens/15 recordings from actual files); HUST size confound added to §12. PU/CWRU file-level staging pending (size/site constraints, see DECISIONS.md). Pre-tagging draft change, not an amendment. | No classifier trained |
+| 2026-12-29 | CWRU primary task changed to faulty-only 3-class for C1/C2 (healthy-included 4-class demoted to sensitivity analysis), following Vieira et al. §3.4 (Matania et al. healthy exclusion) and their §6.3 CWRU experiment; fault-size reference is now bearing-disjoint on the primary task. Changed before any real-data results (no real retrievability/classifier run to date). Pre-tagging draft change, not an amendment. | No real-data results seen |
 | 2026-12-29 | Rotation enumeration: splits now enumerate all bearing-fold rotations (every bearing held out exactly once) crossed with every held condition/repetition/healthy load instead of seed-0/last-condition only (C1/C2: 12, Pn1/Pa1: 5, Pn2/Pa2: 20, Pn3/Pa3: 100, H1: 4, H2: 12); window contrasts return window-level indices with identical training windows on both arms and recording-stratified leaky test windows disjoint from training. Δ_cluster/R_cluster are equal-weight means over rotations (§§2, 5.1, 7). Cluster count unchanged (10). Pre-tagging draft change, not an amendment. | No classifier trained |
 | 2026-12-29 | v3 draft: retrievability redefined as label-restricted normalized excess with R = exposure × excess at both levels (§2, from synthetic v3; raw-R sensitivity pre-specified); shared diagnostics module (`evalcontract.diagnostics`, synthetic re-exports it); outside-reader requirement removed as a tagging condition (§10 D5, author instruction logged in DECISIONS.md); §10 rewritten as the full blocker list with recommendations (D1–D4, D7, D8 blocking; D6 release-only). Pre-tagging draft change, not an amendment. | No real-data training |
 | 2026-12-29 | D1/D2/D3/D8 recommendations ACCEPTED (§§5–7, 10): count frozen at 10 subject to D7; CWRU normal retained as coded + faulty-only sensitivity; PU 10,923 / HUST 8,738 samples frozen; §2 sensitivity clause adopted. Staging: CWRU 40/40 staged+hash-verified (normal baseline 48 kHz established by documented rate + file lengths 243,938–485,643 and shaft-harmonic spacing; resampled ×1/4 to 12 kHz in processed cache); PU blocked by source HTTP 503 (per-bearing script ready, nothing staged). No tag. Pre-tagging draft change, not an amendment. | No retrievability/clf on real data |
@@ -385,11 +396,14 @@ items are listed for completeness with their own gate.
 
 ## 12. Known limitations (to state in the writeup)
 
-- CWRU: one recording per (class, load), so recording, load, and (for faulty
-  classes) bearing are entangled; grouped-reference performance there is a
-  compound of recording- and condition-shift. PU and HUST are where the
-  bearing level is cleanly identified — which is why the grouping-level
-  comparator weights the condition-wise contrasts (C2/Pn2/Pa2/H2) heavily.
+- CWRU: one recording per (class, load), so recording, load, and bearing are
+  entangled even on the faulty-only primary task (fault-size reference is
+  bearing-disjoint across sizes, but each bearing is seen at all 4 loads);
+  grouped-reference performance there is a compound of recording- and
+  condition-shift, and the healthy-included sensitivity version additionally
+  shares the single healthy bearing. PU and HUST are where the bearing level
+  is cleanly identified — which is why the grouping-level comparator weights
+  the condition-wise contrasts (C2/Pn2/Pa2/H2) heavily.
 - Cluster-level n = 10 (§5.1), with the six PU clusters sharing a rig and
   healthy bearings: the exact test can only detect large monotonic
   associations. A null result does not show R is uninformative in general;

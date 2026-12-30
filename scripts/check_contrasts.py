@@ -91,8 +91,9 @@ def main() -> int:
         (f"**Constructible primary contrasts: {built}/10.** Final cluster count "
         "is re-frozen from this gate in PREREGISTRATION.md section 5.1 before tagging."),
         "",
-        "Caveats: C1/C2 clean sides are fault-size-disjoint for faulty classes but",
-        "share the single CWRU healthy bearing across loads (preregistration D2).",
+        "Caveats: primary C1/C2 are faulty-only 3-class (bearing-disjoint clean",
+        "sides); the healthy-included 4-class sensitivity shares the single CWRU",
+        "healthy bearing across loads (preregistration D2).",
         "Constructibility above is at manifest level; actual-file staging lives in",
         "`docs/staging_report.md` (CWRU+HUST staged and hash-verified; PU blocked by",
         "source HTTP 503 at staging time — `scripts/stage_pu.py` is ready to rerun).",
