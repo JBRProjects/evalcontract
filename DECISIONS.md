@@ -66,6 +66,10 @@ One entry per design decision: date, decision, alternatives considered, reason.
 - Alternatives: retain 4-class primary with load-held healthy caveat (previous D2 acceptance) — rejected because the primary reference then is not bearing-disjoint for one of four classes, weakening the grouping-level test the study exists to make.
 - Reason: a fully bearing-disjoint primary reference on CWRU is only available faulty-only; the healthy question is preserved transparently as sensitivity rather than contaminating the primary contrasts.
 
+## 2026-12-30: Loader + windowing built (Step 3 remainder); actual-file smoke
+- Decision: `src/evalcontract/windowing.py` (per-recording windows, partial tail dropped, recording-stratified semantics in splitters unaffected) and `src/evalcontract/loader.py` (CWRU processed-cache-first with raw fallback + normal 48->12 kHz resample at load; PU processed per-bearing .npz by recording stem, missing cache raises with stage_pu hint; HUST raw `data` variable — its `fs` variable is shaft frequency, not sampling rate, documented in loader docstring). Tests first (14 new, red then green; suite 39 passed). Actual-file smoke (load/window only, no training): CWRU 97/98/99 -> 58/117/117 windows (97 short at 48 kHz resampled: 60,985 samples), HUST B500/B502 -> 116 windows each at the D3 length 8,738. PU loader path unit-tested on synthetic npz; real PU files still blocked by source 503 (D7).
+- Reason: preregistration §9 gate requires windowing built before freeze/tag; loader encapsulates the three datasets' different on-disk realities behind the manifest interface the splitters already use.
+
 ## Open decisions (resolve before tagging prereg-v1) — mirrors preregistration §10
 - BLOCKING D1: ACCEPTED (freeze at 10 subject to D7 PU confirmation; PU-collapsed sensitivity pre-specified).
 - BLOCKING D2: ACCEPTED AS AMENDED (primary faulty-only 3-class; healthy-included 4-class is sensitivity only).
