@@ -77,6 +77,17 @@ def find_vibration(obj, depth=0):
 
 
 def download(url: str, dest: Path) -> None:
+    curl = shutil.which("curl")
+    if curl:
+        result = subprocess.run(
+            [curl, "-fsSL", "-o", str(dest), url],
+            capture_output=True, text=True, timeout=1200, check=False,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"curl failed ({result.returncode}) for {url}: {result.stderr.strip()[:200]}"
+            )
+        return
     req = urllib.request.Request(
         url,
         headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "

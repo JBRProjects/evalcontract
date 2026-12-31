@@ -1,0 +1,4 @@
+2026-12-31T04:03:42.592193+00:00 attempt=1 url=https://groups.uni-paderborn.de/kat/BearingDataCenter/KA01.rar http_status=503
+2026-12-31T04:03:58.614348+00:00 attempt=2 url=https://groups.uni-paderborn.de/kat/BearingDataCenter/KA01.rar http_status=503
+2026-12-31T04:04:29.298944+00:00 attempt=3 url=https://groups.uni-paderborn.de/kat/BearingDataCenter/KA01.rar http_status=503
+2026-12-31T04:05:29.989868+00:00 attempt=4 url=https://groups.uni-paderborn.de/kat/BearingDataCenter/KA01.rar http_status=503

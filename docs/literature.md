@@ -12,6 +12,17 @@ inflation** (the leaky-split minus grouped-split performance gap) **from
 pre-training diagnostics**, rather than only measuring the gap after running
 both protocols? If yes, our question must be adjusted before building anything.
 
+## Pinned artifacts for the D4 sign-off (recorded 2026-12-31)
+
+Sign off against these exact artifacts, not an unpinned copy:
+
+| Artifact | Pin |
+|---|---|
+| Zhang & Yang, published HTML | https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0360519 — retrieved 2026-12-28 (Step 1). Mirror: https://pmc.ncbi.nlm.nih.gov/articles/PMC13885534/ |
+| Vieira et al., arXiv v5 | arXiv:2509.22267v5 (2026-07-06), https://arxiv.org/html/2509.22267v5 — retrieved 2026-12-28. Journal DOI 10.1016/j.ymssp.2026.114640 is a different artifact; v5 numbers are the pinned ones |
+| PU manifest | `data/manifest_pu.csv` SHA-256 `1fef1d77538fdc55d7edf6f13d6c0c66efe7bd5f5b1f315186fbb916a0447adc` (as of commit `48ab62f`, 2,320 rows; six-healthy K001–K006 + KI17 version) |
+| PU artificial codes source | Lessmeier et al. (2016) Table 4, PHM Society benchmark paper (PDF retrieved 2026-12-29) |
+
 ## 1. The two primary papers
 
 | | Vieira et al., bearing-wise paper | Zhang & Yang, few-shot audit |
