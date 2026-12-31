@@ -1,12 +1,12 @@
 # Literature gap check (Step 1) — DRAFT, verify before citing
 
-_Status: assistant-read, 2026-12-28; author D4 sign-off PARTIAL, 2026-12-31
-(Zhang & Yang half + Vieira taxonomy confirmed; five Vieira items unverified —
-see version pins below). D4 remains OPEN: a full firsthand read / targeted
-second pass is still required before tagging `prereg-v1` or citing them in the
-preregistration or writeup. Works marked "second-hand" below were assessed only
-through the primary papers' related-work sections, abstracts, or search
-snippets — not read in full._
+_Status: assistant-read, 2026-12-28; author D4 sign-off complete, 2026-12-31
+(Zhang & Yang confirmed incl. PMC exact values and corrected overlap wording;
+Vieira second pass confirmed five items with CWRU correction 63.17%→63.22%
+§5.3 — see DECISIONS.md). D4 CLOSED subject to D7 staging gate for tagging.
+Works marked "second-hand" below were assessed only through the primary
+papers' related-work sections, abstracts, or search snippets — not read in
+full._
 
 Question being checked: **has anyone already tried to *predict* evaluation
 inflation** (the leaky-split minus grouped-split performance gap) **from
@@ -31,7 +31,7 @@ Sign off against these exact artifacts, not an unpinned copy:
 | Citation | Vieira, Bauler, Rosa & Silva, "Towards a more realistic evaluation of machine learning models for bearing fault diagnosis," arXiv:2509.22267v5 (2026-07-06); journal version DOI 10.1016/j.ymssp.2026.114640 | Zhang & Yang, "Few-shot bearing fault diagnosis is easier than it looks: A leakage audit of window-level evaluation protocols," *PLoS ONE* 21(12):e0360519 (2026-12-18), DOI 10.1371/journal.pone.0360519 |
 | Core claim | Segment-wise and condition-wise splits leak bearing identity; only bearing-wise splits (disjoint physical bearings) estimate generalization to unseen components | Window-level few-shot splits leak recording identity; on CWRU ≥5-shot honest evaluation is structurally impossible (≤ R−1 = 3 independent recordings/class) |
 | What was tested | 4 datasets (CWRU, Paderborn PU, UORED-VAFCLS, HUST). Multi-label (per-fault-type binary) formulation, macro-AUROC. Shallow (RF, SVM on handcrafted envelope features) vs deep (WDCNN etc., time/frequency/envelope inputs). Three controlled leakage experiments with the **training set/model fixed, only the test set changed**: segmentation-level, bearing-level (condition-wise), bearing-level (repetition-wise). Plus: training-bearing-diversity sweeps at fixed sample count; synthetic toy example with known Bayes accuracy (90.30%) | CWRU only, 12 kHz drive-end, 4-class (fault type) and 10-class (type × diameter) tasks, non-overlapping 1024-sample windows. 5 method families on a shared backbone (CNN fine-tune, Siamese, ProtoNet, RelationNet, fixed physics-feature nearest-centroid) + a physics-anchored ProtoNet variant. Protocols: P1 window-level (leaky), P2 recording-grouped (strict), P3 cross-load. Three-factor decomposition (pool size / support diversity / row overlap) + isolated pool-ladder control |
-| Key numbers | CWRU (no healthy class in leakage exp.): bearing-wise ≈63–64% macro-AUROC → condition-wise bearing leakage ≈99.8–100%, segmentation ≈100%. PU: no leakage 54–77% → condition-wise 86–92% (+32.6 pts time-domain), repetition-wise ≈99–100% (+44.3). UORED: +3.0–6.4 pts (bearing-level), +9.8–12.6 pts (segmentation). Toy: leaky test beats the theoretical ceiling; high-capacity logistic regression wins leaky, loses clean | Adjacent-window \|r\| = 0.160 vs 0.041 cross-recording (3.9×); recording-ID probe 78.0% vs 6.25% chance. 4-class: P1 = 100% and P2 = 94–100% (**no gap**). 10-class: episodic meta-learners lose 8.7–12.2 pts under P2 and the ranking vs CNN-FT **inverts**; CNN-FT and physics baseline *gain* 1.2–5.9 pts under P2. Decomposition: pool size carries 6.2–12.1 pts; row overlap observed ~1.5–1.8 pts at matched pool (estimate, not an upper bound; mixed-sign/nonsignificant); enlarging the record-isolated pool alone recovers 66–98% of the gap |
+| Key numbers | CWRU (no healthy class in leakage exp.): bearing-wise 63.22% macro-AUROC time-domain (§5.3) → condition-wise bearing leakage ≈99.8–100% (§6.3), segmentation ≈100%. PU: no leakage 54–77% → condition-wise 86–92% (+32.6 pts time-domain), repetition-wise ≈99–100% (+44.3). UORED: +3.0–6.4 pts (bearing-level), +9.8–12.6 pts (segmentation). Toy: leaky test beats the theoretical ceiling; high-capacity logistic regression wins leaky, loses clean | Adjacent-window \|r\| = 0.160 vs 0.041 cross-recording (3.9×); recording-ID probe 78.0% vs 6.25% chance. 4-class: P1 = 100% and P2 = 94–100% (**no gap**). 10-class: episodic meta-learners lose 8.7–12.2 pts under P2 and the ranking vs CNN-FT **inverts**; CNN-FT and physics baseline *gain* 1.2–5.9 pts under P2. Decomposition: pool size carries 6.2–12.1 pts; row overlap observed ~1.5–1.8 pts at matched pool (estimate, not an upper bound; mixed-sign/nonsignificant); enlarging the record-isolated pool alone recovers 66–98% of the gap |
 | Diagnostics used | None predictive. Post-hoc feature-activation analysis showing same-bearing signals cluster on high-weight features | Two diagnostics reported once, on the 4-class task only: adjacent-window correlation and a linear recording-ID probe (78%). Recommended as a checklist item (C3), **not fitted to, or correlated with, the realised gap** |
 | What it left open | CPU/shallow-model regime untested (GPU deep nets, fixed hyperparameters in leakage exps.); no pre-training diagnostic; healthy class in CWRU leakage exp. excluded; PU restricted to naturally damaged bearings; no overlap sweep; no model of *how much* inflation to expect for a new dataset/model | Few-shot only (N ≤ 3 strict); CWRU only, one recording per (class, load) so recording = load (not separable); P3 cross-load still shares the target recording between support and query; overlap deliberately 0% (no sweep); probe measured on the saturated task where the gap is ~0; decomposition is episodic-meta-learning-specific (pool effect) |
 | Implication for old S1–S4 | **S3 (leave-one-load-out) and S2 as drafted are condition-wise splits here: same physical bearing on both sides → bearing-level leakage, not clean generalization.** Fault-size splits are bearing-wise for faulty bearings on CWRU (each size = a different bearing) but leak via the single healthy bearing/configuration | **P3/cross-load is window-level on the target side by construction** ("window-level evaluation wearing a domain shift"): support and query at the target load come from the same recording. Recording-grouped 4-class CWRU is saturated under both protocols — a null-gap task |
@@ -42,10 +42,11 @@ _Version pins (author cross-check, 2026-12-31; D4 sign-off same date):_ (1) Zhan
 (A2–P2 accuracy 0.9–1.5 absolute, macro-recall cells +1.8/+0.8/+1.2/−0.5),
 **estimate, not an upper bound**, mixed-sign/nonsignificant. Robust citable
 summaries: 3.9× ratio; within-noise/mixed-sign overlap. (2) Vieira PU figures
-are v5-pinned (+32.6/+44.3; v3 reported +30.6/+45.5) — **author has not yet
-first-hand verified these five Vieira items** (Matania §3.4; PU magnitudes;
-CWRU 63.17%→100%; UORED +9.8–12.6; PU codes): no contradiction found, D4
-remains open pending a targeted second pass (§§3.4, 6.2–6.3, PU table).
+are v5-pinned (+32.6/+44.3; v3 reported +30.6/+45.5). Author second pass
+(2026-12-31) confirmed: Matania exclusion **§3.4**, PU magnitudes §6.2,
+UORED §6.1, PU codes in substance §4.2.2; CWRU bearing-wise time-domain value
+corrected to **63.22%** (§5.3/Table 10; the §6.3 leakage experiment reports
+63.17% under its different training setup — both v5, different experiments).
 (3) PU natural subset follows the six-healthy (K001–K006) + KI17-included
 version (Vieira §4.2.2 expanded subset), not the older five-healthy subset —
 author verification of the codes pending in the same second pass.

@@ -347,16 +347,20 @@ items are listed for completeness with their own gate.
   samples @64 kHz, HUST 8,738 @51.2 kHz (matched 0.1707 s), no resampling;
   sensitivity ×0.5/×2 duration. Closed unless D7 staging contradicts the
   documented sampling rates.
-- **D4 (BLOCKING, OPEN — author's full read; partial sign-off 2026-12-31).**
+- **D4 (CLOSED 2026-12-31 — author's full read / sign-off complete).**
   Author confirmed against pinned artifacts: Zhang & Yang probe 78.0%,
   adjacency 0.160/0.041 (PMC mirror) and 3.9× ratio, 4-class saturation,
   10-class 8.7–12.2 + ranking inversion, pool 6.2–12.1, P3 target-side
-  recording sharing; Vieira segmentation/bearing taxonomy. **Not yet
-  first-hand verified by the author** (no contradiction found): Vieira
-  Matania healthy exclusion (§3.4), PU +32.6/+44.3 (v5), CWRU 63.17%→100%,
-  UORED +9.8–12.6, and PU natural codes K001–K006+KI17. *Recommendation:*
-  targeted second pass on Vieira §§3.4, 6.2–6.3 and the PU subset table to
-  close D4 before tagging; this gate is not waived by removing D5.
+  recording sharing; Vieira taxonomy (**§3.1.1**), Matania healthy exclusion
+  (**§3.4** — distinct from Vieira's own §6.3 exclusion practice), PU
+  +32.6/+44.3 (v5 §6.2/Table 12), CWRU bearing-wise **63.22%** time-domain
+  (§5.3/Table 10; §6.3 leakage-experiment twin value 63.17% under its
+  different training setup) → ~100% condition-wise, UORED segmentation
+  +9.8–12.6 (§6.1), PU codes K001–K006 + KI17 confirmed in substance
+  (§4.2.2 expansion; individual Table 3 codes not line-by-line re-verified
+  by author). One numerical correction applied (63.17→63.22 for the §5.3
+  bearing-wise value). D4 closed on the author's second-pass sign-off;
+  remaining tag gate is D7 (then D1 re-freeze).
 - **D5 (REMOVED — outside reader).** The former requirement that an outside
   reader (ideally a professor) review the draft before tagging was removed
   as a tagging condition on 2026-12-29 (author instruction; logged in
@@ -400,6 +404,7 @@ items are listed for completeness with their own gate.
 | 2026-12-29 | CWRU primary task changed to faulty-only 3-class for C1/C2 (healthy-included 4-class demoted to sensitivity analysis), following Vieira et al. §3.4 (Matania et al. healthy exclusion) and their §6.3 CWRU experiment; fault-size reference is now bearing-disjoint on the primary task. Changed before any real-data results (no real retrievability/classifier run to date). Pre-tagging draft change, not an amendment. | No real-data results seen |
 | 2026-12-30 | Limitation added (§12): Zhang & Yang's matched-pool decomposition bounds row-overlap at ~1.8 points in their few-shot setup, so matched-design gaps here may be small on some contrasts. Text-only pre-tagging change. | No real-data results seen |
 | 2026-12-31 | Author D4 sign-off (partial, D4 remains open): overlap wording corrected in §12 — "at most ~1.8" replaced by observed ~1.5–1.8 points, estimate not an upper bound, mixed-sign/nonsignificant (author correction). Text-only pre-tagging change. | No real-data results seen |
+| 2026-12-31 | Author D4 second pass complete — D4 CLOSED: Vieira five items confirmed (Matania §3.4 attribution corrected; CWRU bearing-wise value corrected 63.17%→63.22% §5.3/Table 10, §6.3 twin 63.17% noted). Remaining tag gate: D7 PU staging (then D1 re-freeze). Text-only pre-tagging change. | No real-data results seen |
 | 2026-12-30 | Author cross-check pins (D4 progress): Vieira pinned to arXiv v5 for PU figures (+32.6/+44.3); Zhang exact 0.160/0.041 and ≤1.5/≤1.8 bounds version-pinned to published HTML §§4.2/4.4.4 (robust claims: 3.9× ratio, within-noise overlap); PU natural manifest pinned to six-healthy + KI17 version (§4). Text-only pre-tagging change. | No real-data results seen |
 | 2026-12-29 | Rotation enumeration: splits now enumerate all bearing-fold rotations (every bearing held out exactly once) crossed with every held condition/repetition/healthy load instead of seed-0/last-condition only (C1/C2: 12, Pn1/Pa1: 5, Pn2/Pa2: 20, Pn3/Pa3: 100, H1: 4, H2: 12); window contrasts return window-level indices with identical training windows on both arms and recording-stratified leaky test windows disjoint from training. Δ_cluster/R_cluster are equal-weight means over rotations (§§2, 5.1, 7). Cluster count unchanged (10). Pre-tagging draft change, not an amendment. | No classifier trained |
 | 2026-12-29 | v3 draft: retrievability redefined as label-restricted normalized excess with R = exposure × excess at both levels (§2, from synthetic v3; raw-R sensitivity pre-specified); shared diagnostics module (`evalcontract.diagnostics`, synthetic re-exports it); outside-reader requirement removed as a tagging condition (§10 D5, author instruction logged in DECISIONS.md); §10 rewritten as the full blocker list with recommendations (D1–D4, D7, D8 blocking; D6 release-only). Pre-tagging draft change, not an amendment. | No real-data training |
