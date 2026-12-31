@@ -107,7 +107,7 @@ def pu_rows() -> list[dict]:
                         "source_file": f"{cond}_{code}_{rep}.mat",
                         "sha256": "",
                         "in_primary_task": "true",
-                        "source_note": "PU filename scheme <condition>_<bearing>_<rep>.mat; checksum pending download",
+                        "source_note": "PU <condition>_<bearing>_<rep>.mat; six-healthy version (K001-K006) incl KI17 (Vieira sec.4.2.2); checksum pending download",
                     })
     return rows
 

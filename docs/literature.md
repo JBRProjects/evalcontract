@@ -24,6 +24,16 @@ both protocols? If yes, our question must be adjusted before building anything.
 | What it left open | CPU/shallow-model regime untested (GPU deep nets, fixed hyperparameters in leakage exps.); no pre-training diagnostic; healthy class in CWRU leakage exp. excluded; PU restricted to naturally damaged bearings; no overlap sweep; no model of *how much* inflation to expect for a new dataset/model | Few-shot only (N ≤ 3 strict); CWRU only, one recording per (class, load) so recording = load (not separable); P3 cross-load still shares the target recording between support and query; overlap deliberately 0% (no sweep); probe measured on the saturated task where the gap is ~0; decomposition is episodic-meta-learning-specific (pool effect) |
 | Implication for old S1–S4 | **S3 (leave-one-load-out) and S2 as drafted are condition-wise splits here: same physical bearing on both sides → bearing-level leakage, not clean generalization.** Fault-size splits are bearing-wise for faulty bearings on CWRU (each size = a different bearing) but leak via the single healthy bearing/configuration | **P3/cross-load is window-level on the target side by construction** ("window-level evaluation wearing a domain shift"): support and query at the target load come from the same recording. Recording-grouped 4-class CWRU is saturated under both protocols — a null-gap task |
 
+_Version pins (author cross-check, 2026-12-31):_ (1) Zhang & Yang exact values
+0.160/0.041 and ≤1.5/≤1.8 overlap bounds appear in the published HTML main
+text (§§4.2, 4.4.4) as retrieved for Step 1; the author's copy verifies the
+3.9× ratio and the within-noise/mixed-sign overlap claim but not the exact
+values. Cite the ratio/qualitative claims as robust; treat exact values as
+version-pinned to the published HTML. (2) Vieira PU figures are v5-pinned
+(+32.6/+44.3; v3 reported +30.6/+45.5). (3) PU natural subset follows the
+six-healthy (K001–K006) + KI17-included version (Vieira §4.2.2 expanded
+subset), not the older five-healthy subset.
+
 ## 2. Citation chase: has anyone *predicted* inflation?
 
 | Work | Relationship | Predict inflation pre-training? |

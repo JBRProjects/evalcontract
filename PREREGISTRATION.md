@@ -133,7 +133,10 @@ diagnostics and as the Step-4 synthetic-validation checks.
   same healthy bearings K001–K006:
   - *Natural* (accelerated lifetime): outer KA04, KA15, KA16, KA22, KA30;
     inner KI04, KI14, KI16, KI17, KI18, KI21 (combined KB23/KB24/KB27
-    excluded), as curated by Vieira et al.
+    excluded), as curated by Vieira et al. **Version pinned:** the
+    six-healthy-bearing version (K001–K006) with KI17 included — Vieira's
+    expanded subset (§4.2.2), *not* the older five-healthy (K001–K005)
+    subset used in some benchmarks. Manifest follows this version.
   - *Artificial*: outer KA01, KA03, KA05, KA06, KA07, KA08, KA09; inner
     KI01, KI03, KI05, KI07, KI08 — **verified against Lessmeier et al.
     (2016) Table 4** (PHM Society benchmark paper), 12 bearings total.
@@ -280,7 +283,8 @@ pretrained models remain out of scope (amendment route, §11).
 
 - **No Δ magnitude threshold.** Step 1 found realised leakage gaps from ≈0
   (Zhang & Yang 4-class, saturated under both protocols) to +44 points
-  (Vieira et al. PU repetition-wise, time-domain macro-AUROC), with the
+  (Vieira et al. **arXiv:2509.22267v5** PU repetition-wise +44.3, time-domain
+  macro-AUROC; v3 reported +45.5 — v5 figures are the pinned ones), with the
   pool-size confound contributing 6–12 points in the few-shot audit. A single
   "Δ ≥ 0.05" rule (v1 H2) would call the saturated task a null result and the
   PU task a foregone conclusion. The primary decision rule therefore tests
@@ -390,6 +394,7 @@ items are listed for completeness with their own gate.
 | 2026-12-29 | Step-3 gate (no design change except §12): manifests/splitters built, leakage tests first; all 10 contrasts constructible with matched training sets at manifest level (`docs/constructibility.md`); HUST files downloaded and publisher-SHA-256-verified (healthy = 5 specimens/15 recordings from actual files); HUST size confound added to §12. PU/CWRU file-level staging pending (size/site constraints, see DECISIONS.md). Pre-tagging draft change, not an amendment. | No classifier trained |
 | 2026-12-29 | CWRU primary task changed to faulty-only 3-class for C1/C2 (healthy-included 4-class demoted to sensitivity analysis), following Vieira et al. §3.4 (Matania et al. healthy exclusion) and their §6.3 CWRU experiment; fault-size reference is now bearing-disjoint on the primary task. Changed before any real-data results (no real retrievability/classifier run to date). Pre-tagging draft change, not an amendment. | No real-data results seen |
 | 2026-12-30 | Limitation added (§12): Zhang & Yang's matched-pool decomposition bounds row-overlap at ~1.8 points in their few-shot setup, so matched-design gaps here may be small on some contrasts. Text-only pre-tagging change. | No real-data results seen |
+| 2026-12-30 | Author cross-check pins (D4 progress): Vieira pinned to arXiv v5 for PU figures (+32.6/+44.3); Zhang exact 0.160/0.041 and ≤1.5/≤1.8 bounds version-pinned to published HTML §§4.2/4.4.4 (robust claims: 3.9× ratio, within-noise overlap); PU natural manifest pinned to six-healthy + KI17 version (§4). Text-only pre-tagging change. | No real-data results seen |
 | 2026-12-29 | Rotation enumeration: splits now enumerate all bearing-fold rotations (every bearing held out exactly once) crossed with every held condition/repetition/healthy load instead of seed-0/last-condition only (C1/C2: 12, Pn1/Pa1: 5, Pn2/Pa2: 20, Pn3/Pa3: 100, H1: 4, H2: 12); window contrasts return window-level indices with identical training windows on both arms and recording-stratified leaky test windows disjoint from training. Δ_cluster/R_cluster are equal-weight means over rotations (§§2, 5.1, 7). Cluster count unchanged (10). Pre-tagging draft change, not an amendment. | No classifier trained |
 | 2026-12-29 | v3 draft: retrievability redefined as label-restricted normalized excess with R = exposure × excess at both levels (§2, from synthetic v3; raw-R sensitivity pre-specified); shared diagnostics module (`evalcontract.diagnostics`, synthetic re-exports it); outside-reader requirement removed as a tagging condition (§10 D5, author instruction logged in DECISIONS.md); §10 rewritten as the full blocker list with recommendations (D1–D4, D7, D8 blocking; D6 release-only). Pre-tagging draft change, not an amendment. | No real-data training |
 | 2026-12-29 | D1/D2/D3/D8 recommendations ACCEPTED (§§5–7, 10): count frozen at 10 subject to D7; CWRU normal retained as coded + faulty-only sensitivity; PU 10,923 / HUST 8,738 samples frozen; §2 sensitivity clause adopted. Staging: CWRU 40/40 staged+hash-verified (normal baseline 48 kHz established by documented rate + file lengths 243,938–485,643 and shaft-harmonic spacing; resampled ×1/4 to 12 kHz in processed cache); PU blocked by source HTTP 503 (per-bearing script ready, nothing staged). No tag. Pre-tagging draft change, not an amendment. | No retrievability/clf on real data |
@@ -430,7 +435,11 @@ items are listed for completeness with their own gate.
   decomposition (their §4.4.4) found that at a matched training pool, row
   overlap proper contributed at most ~1.8 points (macro-recall; ~1.5 accuracy,
   mixed sign, non-significant) in their few-shot setup, while the
-  meta-training pool carried 6.2–12.1 points. Our matched/fixed-training
+  meta-training pool carried 6.2–12.1 points. (Version pin, author cross-check
+  2026-12-31: the exact 1.8/1.5 bounds appear in the published HTML §4.4.4 as
+  retrieved for Step 1; the author's copy verifies the qualitative
+  within-noise/mixed-sign claim. The robust citable claim is the latter; the
+  exact bound is version-pinned, not load-bearing elsewhere.) Our matched/fixed-training
   contrasts deliberately remove that pool advantage, so realised Δ may be
   small on some contrasts even where a leakage channel demonstrably exists —
   a small Δ there does not show the channel is absent, and H1's test (§2)
